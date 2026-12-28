@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0e1124">
+<title>Mind Puzzle Arcade — 7-in-1 Offline</title>
+<style>
+  :root {
+    --bg: #0e1124;
+    --bg-a1: #2b2163;
+    --bg-a2: #0f3f57;
+    --panel: rgba(22, 27, 56, 0.94);
+    --card: #1d2346;
+    --card2: #262e59;
+    --border: #434c80;
+    --text: #f7f8ff;
+    --muted: #a6add1;
+    --accent: #9b8cff;
+    --cyan: #63e6df;
+    --gold: #ffd166;
+    --good: #5eeaa0;
+    --good-bg: rgba(22, 92, 72, 0.82);
+    --bad: #ff708a;
+    --bad-bg: rgba(112, 34, 58, 0.82);
+    --sq-light: #cdd6f4;
+    --sq-dark: #4f5b8f;
+    --r-lg: 24px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0; padding: 0;
+    min-height: 100%; min-height: 100dvh;
+    background:
+      radial-gradient(circle at 12% 8%, var(--bg-a1) 0%, transparent 40%),
+      radial-gradient(circle at 88% 92%, var(--bg-a2) 0%, transparent 38%),
+      var(--bg);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  body {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    padding: 12px 10px 28px;
+  }
+
+  #fxCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 40; }
+
+  .app {
+    width: min(100%, 500px);
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 16px;
+    box-shadow: 0 26px 76px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08);
+    position: relative; z-index: 10;
+  }
+
+  /* Header */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .brand {
+    display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: 16.5px;
+    background: none; border: 0; color: var(--text); cursor: pointer; padding: 0; white-space: nowrap;
+  }
+  .brand span { color: var(--cyan); }
+  .top-right { display: flex; align-items: center; gap: 6px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: #2b315a; border: 1px solid #4c558a;
+    padding: 5px 10px; border-radius: 99px; font-size: 12.5px; color: var(--gold); font-weight: 800;
+    transition: transform 0.2s; white-space: nowrap;
+  }
+  .pill.pop { transform: scale(1.16); }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid #4c558a; background: #2b315a; color: var(--text);
+    display: grid; place-items: center; font-size: 14px; cursor: pointer; flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.92); }
+
+  .view { animation: fadeIn 0.22s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
+  .shake { animation: shake 0.32s ease; }
+  .hidden { display: none !important; }
+
+  /* Buttons */
+  button { font: inherit; }
+  .primary, .secondary {
+    border: 0; border-radius: 13px; padding: 11px 13px;
+    font-weight: 800; font-size: 13.5px; cursor: pointer;
+    transition: transform 0.1s, filter 0.15s;
+  }
+  .primary { background: linear-gradient(100deg, var(--accent), #6fcbff); color: #0e1124; }
+  .primary.gold { background: linear-gradient(100deg, #ffd166, #ff9f43); color: #1b1204; }
+  .primary.green { background: linear-gradient(100deg, #5eeaa0, #38bdf8); color: #0a1b14; }
+  .secondary { background: #2a3159; color: var(--text); border: 1px solid #50598e; }
+  .secondary:disabled { opacity: 0.42; cursor: not-allowed; }
+  .primary:active, .secondary:active { transform: scale(0.97); }
+
+  /* Hub Home */
+  .hero { text-align: center; padding: 10px 4px 6px; }
+  .hero h1 {
+    font-size: clamp(24px, 6.5vw, 31px); margin: 2px 0;
+    background: linear-gradient(110deg, #fff 20%, var(--cyan) 70%, var(--accent));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+
+  .section-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px;
+    color: var(--cyan); font-weight: 800; margin: 14px 2px 7px;
+  }
+
+  .game-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 9px;
+  }
+
+  .g-card {
+    background: linear-gradient(145deg, #272e59, #1b2144);
+    border: 1px solid #454e85; border-radius: 17px; padding: 12px;
+    cursor: pointer; text-align: left; color: var(--text);
+    display: flex; flex-direction: column; gap: 4px;
+    transition: transform 0.12s, border-color 0.15s;
+  }
+  .g-card:hover { border-color: var(--cyan); }
+  .g-card:active { transform: scale(0.97); }
+  .g-card.wide { grid-column: 1 / -1; }
+  .g-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .g-ico { font-size: 24px; line-height: 1; }
+  .g-lvl {
+    font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 99px;
+    background: rgba(99,230,223,0.16); border: 1px solid rgba(99,230,223,0.34); color: var(--cyan);
+    white-space: nowrap;
+  }
+  .g-lvl.gold { background: rgba(255,209,102,0.16); border-color: rgba(255,209,102,0.4); color: var(--gold); }
+  .g-name { font-weight: 850; font-size: 14.5px; margin-top: 2px; }
+  .g-desc { font-size: 11.5px; color: var(--muted); line-height: 1.3; }
+
+  .arena-card {
+    background: linear-gradient(145deg, #252b54, #1a2040);
+    border: 1px solid #47508a; border-radius: 18px; padding: 12px; margin-bottom: 9px;
+  }
+  .arena-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 8px; }
+  .seg {
+    display: grid; gap: 5px; background: #121630; padding: 4px;
+    border-radius: 11px; border: 1px solid #303766; margin-top: 7px;
+  }
+  .seg.c2 { grid-template-columns: 1fr 1fr; }
+  .seg.c3 { grid-template-columns: repeat(3, 1fr); }
+  .seg button {
+    border: 0; border-radius: 8px; padding: 6px 4px;
+    background: transparent; color: var(--muted); font-weight: 800; font-size: 11.5px; cursor: pointer;
+  }
+  .seg button.active { background: linear-gradient(100deg, #4b3d8f, #275a75); color: #fff; }
+
+  /* Common HUD */
+  .hud {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 6px; margin: 11px 0 8px; flex-wrap: wrap;
+  }
+  .hud-grp { display: flex; align-items: center; gap: 5px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: #332c5e; border: 1px solid #594f8f; color: var(--gold);
+    border-radius: 99px; padding: 4px 9px; font-weight: 800; font-size: 11.5px; white-space: nowrap;
+  }
+  .badge.timer { background: #163d4d; border-color: #3a8da8; color: var(--cyan); font-variant-numeric: tabular-nums; }
+  .badge.timer.low { background: #592034; border-color: var(--bad); color: #ff9eb0; }
+  .badge.streak { background: #472838; border-color: #a64d6d; color: #ff9eb5; }
+  .lives { font-size: 12.5px; letter-spacing: 1px; }
+
+  .progress-wrap { height: 7px; background: #10142c; border-radius: 99px; overflow: hidden; margin: 6px 0 11px; border: 1px solid #2b325c; }
+  .progress { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--cyan)); transition: width 0.25s; border-radius: 99px; }
+
+  .stage {
+    background: linear-gradient(145deg, #272d57, #1d2344);
+    border: 1px solid #485185; border-radius: 19px; padding: 14px; margin-bottom: 10px;
+  }
+
+  .fb {
+    margin-top: 10px; padding: 9px 11px; border-radius: 11px; font-size: 12.5px; font-weight: 650;
+    background: rgba(14,17,36,0.65); border: 1px solid #3c4575; display: none; line-height: 1.4;
+  }
+  .fb.show { display: block; animation: fadeIn 0.18s ease; }
+  .fb.good { border-color: rgba(94,234,160,0.55); background: rgba(20,74,58,0.45); color: #a9ffd1; }
+  .fb.bad { border-color: rgba(255,112,138,0.55); background: rgba(92,28,46,0.45); color: #ffb8c5; }
+  .fb.hint { border-color: rgba(255,209,102,0.55); background: rgba(78,62,22,0.45); color: #ffe399; }
+
+  /* Riddles */
+  .r-q { font-size: 18px; font-weight: 750; line-height: 1.42; margin: 8px 0 12px; color: #fff; }
+  .answers { display: grid; gap: 7px; }
+  .ans-btn {
+    width: 100%; border: 1px solid #525b91; background: #2c335d; color: var(--text);
+    padding: 11px 12px; border-radius: 12px; text-align: left; font-size: 14px; font-weight: 650;
+    cursor: pointer; display: flex; align-items: center; gap: 9px;
+  }
+  .ans-key {
+    width: 24px; height: 24px; border-radius: 7px; background: rgba(255,255,255,0.08);
+    display: grid; place-items: center; font-size: 11px; font-weight: 800; color: var(--cyan); flex-shrink: 0;
+  }
+  .ans-btn.correct { border-color: var(--good); background: var(--good-bg); }
+  .ans-btn.wrong { border-color: var(--bad); background: var(--bad-bg); }
+  .ans-btn.elim { opacity: 0.24; text-decoration: line-through; pointer-events: none; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr auto; gap: 7px; }
+
+  /* Level Select */
+  .lvl-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-height: 360px; overflow-y: auto; padding: 2px; margin-top: 8px; }
+  .lvl-t {
+    padding: 9px 2px; border-radius: 10px; border: 1px solid #3c4575;
+    background: #171c3a; color: var(--muted); font-weight: 800; font-size: 12.5px; cursor: pointer; text-align: center;
+  }
+  .lvl-t.open { background: #2a315a; color: #fff; border-color: #5b66a1; }
+  .lvl-t.done { background: rgba(25,86,68,0.72); border-color: var(--good); color: #caffdf; }
+  .lvl-t.cur { background: linear-gradient(135deg,#4b3d8f,#225f78); color:#fff; border-color: var(--cyan); }
+  .lvl-t:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  /* Color Trap */
+  .ct-rule {
+    text-align: center; font-size: 11.5px; font-weight: 850; letter-spacing: 1px;
+    text-transform: uppercase; padding: 4px 10px; border-radius: 99px; display: inline-block;
+    background: rgba(255,209,102,0.16); border: 1px solid rgba(255,209,102,0.4); color: var(--gold);
+  }
+  .ct-word {
+    text-align: center; font-size: clamp(40px, 12vw, 56px); font-weight: 950; letter-spacing: 2px;
+    margin: 20px 0 18px; padding: 18px 8px; border-radius: 16px;
+    background: #0d1022; border: 1px solid #323a6b; user-select: none;
+  }
+  .ct-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ct-btn {
+    border: 2px solid rgba(255,255,255,0.22); border-radius: 13px; padding: 14px 8px;
+    font-weight: 900; font-size: 14.5px; color: #fff; cursor: pointer;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.85); letter-spacing: 0.5px;
+  }
+  .ct-btn:active { transform: scale(0.95); }
+
+  /* Memory Flip */
+  .mem-grid { display: grid; gap: 6px; margin-top: 4px; }
+  .m-card {
+    aspect-ratio: 1; border-radius: 11px; border: 1px solid #525d96;
+    background: linear-gradient(145deg, #323a6e, #22284f);
+    font-size: clamp(18px, 6vw, 28px); color: transparent;
+    display: grid; place-items: center; cursor: pointer; user-select: none;
+    transition: transform 0.14s, background 0.14s;
+  }
+  .m-card.open, .m-card.matched {
+    background: #141936; color: #fff; border-color: var(--cyan);
+  }
+  .m-card.matched { background: rgba(25,92,70,0.75); border-color: var(--good); }
+  .m-card:active { transform: scale(0.93); }
+
+  /* Fast Math */
+  .math-eq {
+    text-align: center; font-size: clamp(30px, 8.5vw, 42px); font-weight: 900;
+    margin: 16px 0 18px; padding: 20px 10px; border-radius: 16px;
+    background: #0d1022; border: 1px solid #353e70; color: #fff;
+  }
+  .math-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .math-btn {
+    border: 1px solid #535d96; background: #2c335d; color: #fff;
+    padding: 15px 8px; border-radius: 13px; font-size: 20px; font-weight: 850; cursor: pointer;
+  }
+  .math-btn.correct { background: var(--good-bg); border-color: var(--good); }
+  .math-btn.wrong { background: var(--bad-bg); border-color: var(--bad); }
+
+  /* Odd One Out */
+  .odd-grid { display: grid; gap: 5px; margin-top: 4px; }
+  .odd-cell {
+    aspect-ratio: 1; border-radius: 10px; border: 1px solid #3c4575;
+    background: #131836; font-size: clamp(16px, 5vw, 28px);
+    display: grid; place-items: center; cursor: pointer; user-select: none; padding: 0;
+  }
+  .odd-cell:active { transform: scale(0.9); }
+
+  /* Chess */
+  .ch-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 11px; border-radius: 12px; background: #141935; border: 1px solid #384070;
+    font-size: 12.5px; font-weight: 750; margin: 10px 0 6px;
+  }
+  .ch-bar.check { border-color: var(--bad); background: rgba(112,34,58,0.45); color: #ffb8c5; }
+  .ch-bar.over { border-color: var(--gold); background: rgba(88,68,22,0.5); color: #ffe399; }
+  .turn-dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: middle; border: 1px solid rgba(255,255,255,0.4); }
+  .turn-dot.w { background: #fff; } .turn-dot.b { background: #1e233b; }
+  .cap-bar { display: flex; justify-content: space-between; min-height: 20px; font-size: 13px; color: var(--muted); padding: 0 3px; }
+  .cap-adv { font-size: 11px; font-weight: 800; color: var(--gold); }
+  .board-wrap {
+    width: 100%; aspect-ratio: 1; border-radius: 12px; overflow: hidden;
+    border: 2px solid #535d96; display: grid; grid-template-columns: repeat(8,1fr); grid-template-rows: repeat(8,1fr);
+    user-select: none; touch-action: manipulation;
+  }
+  .sq { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: clamp(23px, 7.5vw, 38px); line-height: 1; }
+  .sq.light { background: var(--sq-light); } .sq.dark { background: var(--sq-dark); }
+  .sq.last { box-shadow: inset 0 0 0 999px rgba(99,230,223,0.36); }
+  .sq.selected { box-shadow: inset 0 0 0 999px rgba(255,209,102,0.58); }
+  .sq.in-check { box-shadow: inset 0 0 0 999px rgba(255,70,100,0.68); }
+  .sq.hint-from { box-shadow: inset 0 0 0 4px #5eeaa0; }
+  .sq.hint-to { box-shadow: inset 0 0 0 999px rgba(94,234,160,0.42); }
+  .piece { position: relative; z-index: 2; pointer-events: none; font-family: "Segoe UI Symbol","Apple Symbols","DejaVu Sans",sans-serif; }
+  .piece.white { color: #fff; text-shadow: 0 2px 3px rgba(10,14,34,0.85); }
+  .piece.black { color: #151930; text-shadow: 0 1px 0 rgba(255,255,255,0.35); }
+  .move-dot { position: absolute; width: 30%; height: 30%; border-radius: 50%; background: rgba(14,17,36,0.38); z-index: 3; pointer-events: none; }
+  .capture-ring { position: absolute; inset: 6%; border-radius: 50%; border: 4px solid rgba(255,92,122,0.82); z-index: 3; pointer-events: none; }
+  .ctrl4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 9px; }
+  .ctrl4 button { padding: 8px 4px; font-size: 11.5px; border-radius: 11px; }
+
+  /* Carrom */
+  .carrom-wrap {
+    width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: hidden;
+    border: 3px solid #6b4c2e; background: #2c1e12; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    touch-action: none;
+  }
+  #carromCanvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  .slider-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+  .slider-row input[type=range] { flex: 1; accent-color: var(--gold); }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(6,8,18,0.75); backdrop-filter: blur(6px);
+    display: grid; place-items: center; padding: 16px; z-index: 50;
+  }
+  .modal {
+    width: min(100%, 340px); background: #1c2246; border: 1px solid #525c94;
+    border-radius: 20px; padding: 18px; text-align: center; animation: fadeIn 0.18s ease;
+  }
+  .modal h3 { margin: 0 0 6px; font-size: 19px; }
+  .modal p { margin: 0 0 14px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .promo-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+  .promo-btn { font-size: 28px; padding: 10px 4px; border-radius: 12px; background: #2b315a; border: 1px solid #5a64a0; color: #fff; cursor: pointer; }
+  .danger { background: #6c243a; color: #ffdbe3; border: 1px solid #b54565; }
+
+  .footer-row { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 11px; color: #818ab6; }
+  .back-bar { width: 100%; margin-top: 8px; padding: 9px; font-size: 13px; }
+</style>
+</head>
+<body>
+<canvas id="fxCanvas"></canvas>
+
+<main class="app">
+  <header class="top">
+    <button class="brand" id="brandBtn" type="button">🧩 MIND <span>ARCADE</span></button>
+    <div class="top-right">
+      <div class="pill" id="coinPill">🪙 <span id="coins">4</span></div>
+      <button class="icon-btn" id="soundBtn" type="button" aria-label="Sound">🔊</button>
+    </div>
+  </header>
+
+  <!-- ============ HOME HUB ============ -->
+  <section id="home" class="view">
+    <div class="hero">
+      <h1>Mind Puzzle Arcade</h1>
+      <p>5 Brain Games (100+ Levels) · Chess · Carrom</p>
+    </div>
+
+    <div class="section-label">Board Arenas (Offline · Bot &amp; Friend)</div>
+
+    <div class="arena-card">
+      <div class="g-top">
+        <div style="font-weight:850;font-size:15px;">♟️ Chess Arena</div>
+        <span class="g-lvl gold" id="hubChessWins">🏆 0 Wins</span>
+      </div>
+      <div class="seg c3" id="chessDiffSeg">
+        <button type="button" data-d="easy">Easy +5🪙</button>
+        <button type="button" data-d="medium" class="active">Med +10🪙</button>
+        <button type="button" data-d="hard">Hard +20🪙</button>
+      </div>
+      <div class="arena-btns">
+        <button class="primary gold" id="openChessBot" type="button">🤖 vs Bot</button>
+        <button class="secondary" id="openChessFriend" type="button">👥 vs Friend</button>
+      </div>
+    </div>
+
+    <div class="arena-card">
+      <div class="g-top">
+        <div style="font-weight:850;font-size:15px;">🎯 Carrom Arena</div>
+        <span class="g-lvl gold" id="hubCarromWins">🏆 0 Wins</span>
+      </div>
+      <div class="seg c3" id="carromDiffSeg">
+        <button type="button" data-d="easy">Easy +5🪙</button>
+        <button type="button" data-d="medium" class="active">Med +10🪙</button>
+        <button type="button" data-d="hard">Hard +20🪙</button>
+      </div>
+      <div class="arena-btns">
+        <button class="primary green" id="openCarromBot" type="button">🤖 vs Bot</button>
+        <button class="secondary" id="openCarromFriend" type="button">👥 vs Friend</button>
+      </div>
+    </div>
+
+    <div class="section-label">100+ Level Brain Challenges (Hard Scaling)</div>
+    <div class="game-grid">
+      <button class="g-card wide" id="openRiddles" type="button">
+        <div class="g-top"><span class="g-ico">🧠</span><span class="g-lvl" id="hubRiddleLvl">LVL 1 / 120</span></div>
+        <div class="g-name">Riddles &amp; বাংলা ধাঁধা</div>
+        <div class="g-desc">120 tough levels · English + বাংলা toggle · Classic &amp; Blitz modes</div>
+      </button>
+
+      <button class="g-card" id="openColorTrap" type="button">
+        <div class="g-top"><span class="g-ico">⚡</span><span class="g-lvl" id="hubCtLvl">LVL 1 / 120</span></div>
+        <div class="g-name">Color Trap</div>
+        <div class="g-desc">Stroop reflex test · Ink vs Word rule flips!</div>
+      </button>
+
+      <button class="g-card" id="openMemory" type="button">
+        <div class="g-top"><span class="g-ico">🃏</span><span class="g-lvl" id="hubMemLvl">LVL 1 / 110</span></div>
+        <div class="g-name">Memory Flip</div>
+        <div class="g-desc">Up to 6×6 grids · Tight moves &amp; timer</div>
+      </button>
+
+      <button class="g-card" id="openMath" type="button">
+        <div class="g-top"><span class="g-ico">🔢</span><span class="g-lvl" id="hubMathLvl">LVL 1 / 120</span></div>
+        <div class="g-name">Fast Math Rush</div>
+        <div class="g-desc">Rapid + − × ÷ · Coin farming!</div>
+      </button>
+
+      <button class="g-card" id="openOdd" type="button">
+        <div class="g-top"><span class="g-ico">👀</span><span class="g-lvl" id="hubOddLvl">LVL 1 / 120</span></div>
+        <div class="g-name">Odd One Out</div>
+        <div class="g-desc">Find hidden emoji in 5s · Up to 8×8</div>
+      </button>
+    </div>
+
+    <div class="footer-row">
+      <span>100% Offline · All progress saved</span>
+      <button id="resetAskBtn" type="button" style="background:none;border:0;color:#8f98c7;font-size:11px;cursor:pointer;text-decoration:underline;">Reset</button>
+    </div>
+  </section>
+
+  <!-- ============ RIDDLES VIEW ============ -->
+  <section id="vRiddles" class="view hidden">
+    <div class="hud">
+      <div class="hud-grp">
+        <span class="badge" id="rLvlBadge">LVL 1 / 120</span>
+        <span class="badge streak hidden" id="rStreakBadge">🔥 <span id="rStreak">0</span></span>
+      </div>
+      <div class="hud-grp">
+        <button class="badge" id="rLangBtn" type="button" style="cursor:pointer;">EN / বাংলা</button>
+        <span class="badge timer hidden" id="rTimerBadge">⏱ <span id="rTimer">30</span>s</span>
+        <span class="lives hidden" id="rLives"></span>
+      </div>
+    </div>
+    <div class="seg c2" style="margin:4px 0 6px;">
+      <button id="rModeClassic" type="button" class="active">😌 Classic</button>
+      <button id="rModeBlitz" type="button">⚡ Blitz (30s / 3❤️)</button>
+    </div>
+    <div class="progress-wrap"><div class="progress" id="rProg"></div></div>
+
+    <div class="stage" id="rCard">
+      <div class="top" style="margin-bottom:4px;">
+        <span style="font-size:11px;color:var(--cyan);font-weight:800;letter-spacing:1px;text-transform:uppercase;" id="rCat">Riddle</span>
+        <span style="font-size:11px;color:var(--gold);font-weight:800;" id="rDiffTag">EASY</span>
+      </div>
+      <div class="r-q" id="rQ"></div>
+      <div class="answers" id="rAns"></div>
+      <div class="fb" id="rFb"></div>
+    </div>
+
+    <div class="row3">
+      <button class="secondary" id="rHintBtn" type="button">💡 Hint (2🪙)</button>
+      <button class="secondary" id="rFiftyBtn" type="button">✂️ 50/50 (3🪙)</button>
+      <button class="secondary" id="rMapBtn" type="button">🗺️</button>
+    </div>
+    <button class="primary hidden" id="rNextBtn" type="button" style="width:100%;margin-top:8px;">Next Level →</button>
+    <button class="secondary back-bar" data-go="home" type="button">⌂ Back to Hub</button>
+  </section>
+
+  <!-- ============ LEVEL SELECT (RIDDLES) ============ -->
+  <section id="vRMap" class="view hidden">
+    <div class="top" style="margin-top:10px;">
+      <h2 style="margin:0;font-size:18px;">Riddle Levels (1–120)</h2>
+      <button class="secondary" id="rMapBack" type="button" style="padding:6px 12px;">← Back</button>
+    </div>
+    <div class="lvl-grid" id="rMapGrid"></div>
+  </section>
+
+  <!-- ============ COLOR TRAP VIEW ============ -->
+  <section id="vColorTrap" class="view hidden">
+    <div class="hud">
+      <div class="hud-grp"><span class="badge" id="ctLvlBadge">LVL 1 / 120</span><span class="badge" id="ctProgBadge">0 / 5</span></div>
+      <div class="hud-grp"><span class="badge timer" id="ctTimerBadge">⏱ 4.5s</span><span class="lives" id="ctLives">❤️❤️❤️</span></div>
+    </div>
+    <div class="progress-wrap"><div class="progress" id="ctBar"></div></div>
+    <div class="stage" id="ctCard" style="text-align:center;">
+      <div class="ct-rule" id="ctRule">TAP THE INK COLOR!</div>
+      <div class="ct-word" id="ctWord">RED</div>
+      <div class="ct-opts" id="ctOpts"></div>
+      <div class="fb" id="ctFb"></div>
+    </div>
+    <button class="secondary back-bar" data-go="home" type="button">⌂ Back to Hub</button>
+  </section>
+
+  <!-- ============ MEMORY FLIP VIEW ============ -->
+  <section id="vMemory" class="view hidden">
+    <div class="hud">
+      <div class="hud-grp"><span class="badge" id="memLvlBadge">LVL 1 / 110</span><span class="badge" id="memMovesBadge">Moves: 0/12</span></div>
+      <div class="hud-grp"><span class="badge timer" id="memTimerBadge">⏱ 45s</span></div>
+    </div>
+    <div class="stage">
+      <div class="mem-grid" id="memGrid"></div>
+      <div class="fb" id="memFb"></div>
+    </div>
+    <button class="secondary" id="memRestartBtn" type="button" style="width:100%;padding:9px;">↻ Restart Level</button>
+    <button class="secondary back-bar" data-go="home" type="button">⌂ Back to Hub</button>
+  </section>
+
+  <!-- ============ FAST MATH RUSH VIEW ============ -->
+  <section id="vMath" class="view hidden">
+    <div class="hud">
+      <div class="hud-grp"><span class="badge" id="mLvlBadge">LVL 1 / 120</span><span class="badge" id="mTargetBadge">0 / 6</span></div>
+      <div class="hud-grp"><span class="badge timer" id="mTimerBadge">⏱ 45s</span><span class="lives" id="mLives">❤️❤️❤️</span></div>
+    </div>
+    <div class="progress-wrap"><div class="progress" id="mBar"></div></div>
+    <div class="stage" id="mCard">
+      <div class="top"><span style="font-size:11px;color:var(--cyan);font-weight:800;">SOLVE FAST</span><span class="badge streak hidden" id="mStreakBadge">🔥 <span id="mStreak">0</span></span></div>
+      <div class="math-eq" id="mEq">8 + 5 = ?</div>
+      <div class="math-opts" id="mOpts"></div>
+      <div class="fb" id="mFb"></div>
+    </div>
+    <button class="secondary back-bar" data-go="home" type="button">⌂ Back to Hub</button>
+  </section>
+
+  <!-- ============ ODD ONE OUT VIEW ============ -->
+  <section id="vOdd" class="view hidden">
+    <div class="hud">
+      <div class="hud-grp"><span class="badge" id="oLvlBadge">LVL 1 / 120</span><span class="badge" id="oRoundBadge">1 / 3</span></div>
+      <div class="hud-grp"><span class="badge timer" id="oTimerBadge">⏱ 6.0s</span><span class="lives" id="oLives">❤️❤️❤️</span></div>
+    </div>
+    <div class="stage" id="oCard">
+      <div style="text-align:center;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:700;" id="oHint">Tap the 1 different emoji!</div>
+      <div class="odd-grid" id="oGrid"></div>
+      <div class="fb" id="oFb"></div>
+    </div>
+    <button class="secondary back-bar" data-go="home" type="button">⌂ Back to Hub</button>
+  </section>
+
+  <!-- ============ CHESS VIEW ============ -->
+  <section id="vChess" class="view hidden">
+    <div class="ch-bar" id="chBar">
+      <div><span class="turn-dot w" id="chDot"></span><span id="chStatus">White's Turn</span></div>
+      <span class="g-lvl gold" id="chModeLbl">vs Bot</span>
+    </div>
+    <div class="cap-bar"><span id="capTop"></span><span class="cap-adv" id="advTop"></span></div>
+    <div class="board-wrap" id="chBoard"></div>
+    <div class="cap-bar"><span id="capBot"></span><span class="cap-adv" id="advBot"></span></div>
+    <div class="ctrl4">
+      <button class="secondary" id="chUndo" type="button">↩ Undo</button>
+      <button class="secondary" id="chHint" type="button">💡 2🪙</button>
+      <button class="secondary" id="chFlip" type="button">⇅ Flip</button>
+      <button class="secondary" id="chNew" type="button">↻ New</button>
+    </div>
+    <button class="secondary back-bar" data-go="home" type="button">⌂ Back to Hub</button>
+  </section>
+
+  <!-- ============ CARROM VIEW ============ -->
+  <section id="vCarrom" class="view hidden">
+    <div class="ch-bar" id="crBar">
+      <span id="crStatus">⚪ White's Turn</span>
+      <span class="g-lvl gold" id="crScoreLbl">W:0 · B:0</span>
+    </div>
+    <div class="carrom-wrap">
+      <canvas id="carromCanvas" width="440" height="440"></canvas>
+    </div>
+    <div class="slider-row">
+      <span>Move Striker</span>
+      <input type="range" id="crSlider" min="92" max="348" value="220">
+      <span id="crModeLbl" style="color:var(--gold);font-weight:800;">vs Bot</span>
+    </div>
+    <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:4px;">Slide bar to position · Drag striker backward &amp; release to shoot!</div>
+    <div class="arena-btns" style="margin-top:8px;">
+      <button class="secondary" id="crNew" type="button">↻ New Match</button>
+      <button class="secondary" data-go="home" type="button">⌂ Hub</button>
+    </div>
+  </section>
+</main>
+
+<!-- Universal Result / Next Modal -->
+<div class="modal-backdrop hidden" id="resModal">
+  <div class="modal">
+    <div style="font-size:46px;margin-bottom:4px;" id="resIco">🏆</div>
+    <h3 id="resTitle">Level Clear!</h3>
+    <p id="resText">Awesome job!</p>
+    <div class="modal-actions">
+      <button class="secondary" id="resHomeBtn" type="button">⌂ Hub</button>
+      <button class="primary gold" id="resActionBtn" type="button">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pawn Promotion Modal -->
+<div class="modal-backdrop hidden" id="promoModal">
+  <div class="modal">
+    <h3>Promote Pawn</h3>
+    <p>Choose your piece:</p>
+    <div class="promo-grid" id="promoGrid"></div>
+  </div>
+</div>
+
+<!-- Reset Modal -->
+<div class="modal-backdrop hidden" id="resetModal">
+  <div class="modal">
+    <h3>Reset All Progress?</h3>
+    <p>All levels, scores, streaks, and wins will reset to Level 1 (4 coins).</p>
+    <div class="modal-actions">
+      <button class="secondary" id="cancelResetBtn" type="button">Cancel</button>
+      <button class="secondary danger" id="confirmResetBtn" type="button">Reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==================== PERSISTENT STATE ==================== */
+const STORE_KEY = "mind_puzzle_state_v2"; // keeps existing Level 11 & coins!
+const defState = () => ({
+  level: 1, maxUnlocked: 1, score: 0, bestScore: 0, coins: 4, solvedIds: [], streak: 0,
+  mode: "classic", sound: true, lang: "en",
+  ctLvl: 1, memLvl: 1, mathLvl: 1, oddLvl: 1,
+  chessDiff: "medium", chessWins: 0,
+  carromDiff: "medium", carromWins: 0
+});
+function loadState() {
+  try {
+    const r = localStorage.getItem(STORE_KEY);
+    if (!r) return defState();
+    const p = JSON.parse(r);
+    return { ...defState(), ...p, solvedIds: Array.isArray(p.solvedIds) ? p.solvedIds : [] };
+  } catch { return defState(); }
+}
+let S = loadState();
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch {} }
+const $ = id => document.getElementById(id);
+
+/* ==================== AUDIO ==================== */
+let actx = null;
+function ensureAudio() {
+  if (!actx && (window.AudioContext || window.webkitAudioContext)) {
+    try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch {}
+  }
+  if (actx && actx.state === "suspended") actx.resume().catch(() => {});
+}
+function tone(f, d = 0.09, t = "triangle", v = 0.1, delay = 0) {
+  if (!S.sound || !actx) return;
+  const now = actx.currentTime + delay;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = t; o.frequency.setValueAtTime(f, now);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(v, now + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+  o.connect(g); g.connect(actx.destination); o.start(now); o.stop(now + d + 0.02);
+}
+const sfx = {
+  tap: () => tone(520, 0.05, "triangle", 0.07),
+  ok: () => { tone(523, 0.1, "triangle", 0.12, 0); tone(659, 0.1, "triangle", 0.12, 0.07); tone(784, 0.18, "triangle", 0.13, 0.14); },
+  bad: () => { tone(210, 0.12, "sawtooth", 0.08, 0); tone(155, 0.2, "sawtooth", 0.08, 0.09); },
+  win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.18, "triangle", 0.12, i * 0.08)),
+  clack: () => tone(240 + Math.random() * 140, 0.045, "triangle", 0.09),
+  pocket: () => { tone(360, 0.09, "sine", 0.12, 0); tone(180, 0.14, "sine", 0.12, 0.06); },
+  hint: () => { tone(740, 0.08, "sine", 0.09, 0); tone(988, 0.14, "sine", 0.09, 0.06); }
+};
+
+/* ==================== CONFETTI FX ==================== */
+const fxC = $("fxCanvas"), fxX = fxC.getContext("2d");
+let parts = [], fxRaf = null;
+function resizeFx() { fxC.width = innerWidth; fxC.height = innerHeight; }
+addEventListener("resize", resizeFx); resizeFx();
+function burst(n = 44) {
+  const cols = ["#63e6df","#9b8cff","#ffd166","#5eeaa0","#ff708a","#fff"];
+  const cx = fxC.width/2, cy = fxC.height*0.38;
+  for (let i=0;i<n;i++) {
+    const a = Math.random()*Math.PI*2, sp = 3+Math.random()*6;
+    parts.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-3,s:4+Math.random()*5,c:cols[i%cols.length],l:1,d:0.015+Math.random()*0.012,r:Math.random()*3,vr:(Math.random()-0.5)*0.2});
+  }
+  if (!fxRaf) (function loop(){
+    fxX.clearRect(0,0,fxC.width,fxC.height);
+    parts = parts.filter(p=>p.l>0);
+    for (const p of parts) {
+      p.x+=p.vx; p.y+=p.vy; p.vy+=0.15; p.l-=p.d; p.r+=p.vr;
+      fxX.save(); fxX.globalAlpha=Math.max(0,p.l); fxX.translate(p.x,p.y); fxX.rotate(p.r);
+      fxX.fillStyle=p.c; fxX.fillRect(-p.s/2,-p.s/2,p.s,p.s*0.7); fxX.restore();
+    }
+    fxRaf = parts.length ? requestAnimationFrame(loop) : null;
+  })();
+}
+function addCoins(n) {
+  S.coins += n; save(); $("coins").textContent = S.coins;
+  $("coinPill").classList.add("pop"); setTimeout(() => $("coinPill").classList.remove("pop"), 220);
+}
+
+/* ==================== GLOBAL TIMERS & ROUTER ==================== */
+let timers = [];
+function killTimers() { timers.forEach(t => { clearInterval(t); clearTimeout(t); }); timers = []; if (crRaf) { cancelAnimationFrame(crRaf); crRaf = null; } }
+function setTick(fn, ms) { const id = setInterval(fn, ms); timers.push(id); return id; }
+function setWait(fn, ms) { const id = setTimeout(fn, ms); timers.push(id); return id; }
+
+const VIEWS = ["home","vRiddles","vRMap","vColorTrap","vMemory","vMath","vOdd","vChess","vCarrom"];
+function go(id) {
+  killTimers();
+  $("resModal").classList.add("hidden");
+  $("promoModal").classList.add("hidden");
+  VIEWS.forEach(v => $(v).classList.toggle("hidden", v !== id));
+  refreshHub();
+  if (id === "home") window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+let resActionFn = null;
+function showModal(ico, title, text, btnLabel, fn) {
+  $("resIco").textContent = ico; $("resTitle").textContent = title;
+  $("resText").textContent = text; $("resActionBtn").textContent = btnLabel;
+  resActionFn = fn; $("resModal").classList.remove("hidden");
+}
+$("resHomeBtn").onclick = () => go("home");
+$("resActionBtn").onclick = () => { $("resModal").classList.add("hidden"); if (resActionFn) resActionFn(); };
+
+function refreshHub() {
+  $("coins").textContent = S.coins;
+  $("soundBtn").textContent = S.sound ? "🔊" : "🔇";
+  $("hubRiddleLvl").textContent = `LVL ${Math.min(S.level,120)} / 120`;
+  $("hubCtLvl").textContent = `LVL ${Math.min(S.ctLvl,120)} / 120`;
+  $("hubMemLvl").textContent = `LVL ${Math.min(S.memLvl,110)} / 110`;
+  $("hubMathLvl").textContent = `LVL ${Math.min(S.mathLvl,120)} / 120`;
+  $("hubOddLvl").textContent = `LVL ${Math.min(S.oddLvl,120)} / 120`;
+  $("hubChessWins").textContent = `🏆 ${S.chessWins} ${S.chessWins===1?"Win":"Wins"}`;
+  $("hubCarromWins").textContent = `🏆 ${S.carromWins} ${S.carromWins===1?"Win":"Wins"}`;
+  $("chessDiffSeg").querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.d === S.chessDiff));
+  $("carromDiffSeg").querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.d === S.carromDiff));
+}
+
+/* ==================== 1. RIDDLES & BANGLA DHADHA (120 LEVELS) ==================== */
+const BASE_EN = [
+  {cat:"Number", q:"Which number comes next? 2, 4, 8, 16, …", a:["18","24","32","30"], c:2, h:"Multiply by 2 each step."},
+  {cat:"Riddle", q:"I have hands but cannot clap. What am I?", a:["Robot","Clock","Statue","Tree"], c:1, h:"You check it for time."},
+  {cat:"Riddle", q:"What has keys but cannot open a lock?", a:["Piano","Map","Door","Box"], c:0, h:"You play music on it."},
+  {cat:"Trick", q:"Which month has 28 days?", a:["Feb only","April","All months","December"], c:2, h:"Every month has at least 28 days."},
+  {cat:"Riddle", q:"What gets wetter as it dries?", a:["Soap","Towel","Rain","Sponge"], c:1, h:"Used after a shower."},
+  {cat:"Logic", q:"Odd one out:", a:["Triangle","Square","Circle","Rectangle"], c:2, h:"Others have straight sides."},
+  {cat:"Number", q:"1, 1, 2, 3, 5, 8, …", a:["10","11","13","15"], c:2, h:"Add previous two numbers."},
+  {cat:"Trick", q:"Overtake the person in 2nd place. Your place?", a:["1st","2nd","3rd","Last"], c:1, h:"You take their position."},
+  {cat:"Riddle", q:"What has a neck but no head?", a:["Bottle","Shirt","River","Pencil"], c:0, h:"It holds water."},
+  {cat:"Trick", q:"Heavier: 1 kg cotton or 1 kg iron?", a:["Cotton","Iron","Same weight","Unknown"], c:2, h:"Both are 1 kg."},
+  {cat:"Riddle", q:"Travels the world staying in one corner?", a:["Stamp","Cloud","Wheel","Bird"], c:0, h:"Corner of an envelope."},
+  {cat:"Logic", q:"3 cats catch 3 mice in 3 min. 1 cat catches 1 mouse in?", a:["1 min","3 min","6 min","9 min"], c:1, h:"Each cat takes 3 min."},
+  {cat:"Riddle", q:"Many teeth, cannot bite?", a:["Shark","Comb","Zipper","Saw"], c:1, h:"Used on hair."},
+  {cat:"Trick", q:"Word spelled incorrectly in every dictionary?", a:["Incorrectly","Wrong","Dictionary","Spelled"], c:0, h:"Read literally."},
+  {cat:"Logic", q:"17 sheep. All but 9 run away. Left?", a:["8","9","17","0"], c:1, h:"'All but 9' means 9 remain."},
+  {cat:"Riddle", q:"Goes up, never comes down?", a:["Balloon","Your age","Smoke","Kite"], c:1, h:"Increases each birthday."},
+  {cat:"Riddle", q:"One eye, cannot see?", a:["Needle","Potato","Storm","Camera"], c:0, h:"Used for sewing."},
+  {cat:"Trick", q:"Boat full of people, not a single person on board. Why?", a:["Empty","All married","Invisible","Toy"], c:1, h:"'Single' = unmarried."},
+  {cat:"Riddle", q:"Cities with no houses, forests with no trees?", a:["Map","Dream","Book","Painting"], c:0, h:"Used to find directions."},
+  {cat:"Number", q:"Only even prime number?", a:["1","2","4","6"], c:1, h:"Divisible only by 1 and 2."},
+  {cat:"Riddle", q:"Begins with T, ends with T, has T in it?", a:["Teapot","Tent","Toast","Ticket"], c:0, h:"You pour tea from it."},
+  {cat:"Logic", q:"Yesterday was Monday. Tomorrow is?", a:["Tuesday","Wednesday","Thursday","Sunday"], c:1, h:"Today is Tuesday."},
+  {cat:"Riddle", q:"Branches, no fruit, trunk, or leaves?", a:["Bank","Road","Family","River"], c:0, h:"Savings accounts."},
+  {cat:"Riddle", q:"Full of holes, still holds water?", a:["Net","Sponge","Basket","Sieve"], c:1, h:"Absorbs water."},
+  {cat:"Pattern", q:"A, C, E, G, …", a:["H","I","J","K"], c:1, h:"Skip 1 letter each step."},
+  {cat:"Logic", q:"4 corners, 1 cat per corner, each sees 3 cats. Total?", a:["4","8","12","16"], c:0, h:"They see each other."},
+  {cat:"Riddle", q:"Catch it, cannot throw it?", a:["Ball","A cold","Fish","Shadow"], c:1, h:"Makes you sneeze."},
+  {cat:"Riddle", q:"Always in front, cannot be seen?", a:["Nose","The future","Air","Shadow"], c:1, h:"Hasn't happened yet."},
+  {cat:"Logic", q:"The more you take, the more you leave behind?", a:["Coins","Footsteps","Time","Sand"], c:1, h:"Walk on a beach."},
+  {cat:"Riddle", q:"What gets bigger the more you take away?", a:["A hole","A cloud","A tree","Debt"], c:0, h:"Dig the ground!"},
+  {cat:"Logic", q:"What has legs but doesn't walk?", a:["Table","Snake","Wind","Cloud"], c:0, h:"Furniture."},
+  {cat:"Riddle", q:"What has a face and two hands, no arms?", a:["Clock","Statue","Coin","Mask"], c:0, h:"Tells time."},
+  {cat:"Trick", q:"Rooster lays an egg on top of a roof. Which way does it roll?", a:["Left","Right","No egg!","Down"], c:2, h:"Roosters don't lay eggs."},
+  {cat:"Riddle", q:"Breaks as soon as you say its name?", a:["Glass","Silence","Promise","Ice"], c:1, h:"Be quiet!"},
+  {cat:"Logic", q:"You pass 1st place in a race — wait, impossible! If 3rd passes 2nd?", a:["1st","2nd","3rd","4th"], c:1, h:"You become 2nd."},
+  {cat:"Riddle", q:"Runs all day, never walks, has a mouth but never talks?", a:["River","Fan","Clock","Dog"], c:0, h:"Water flows in it."}
+];
+
+const BASE_BN = [
+  {cat:"ধাঁধা", q:"এমন কি জিনিস যা হাত আছে কিন্তু তালি বাজাতে পারে না?", a:["রোবট","ঘড়ি","মূর্তি","গাছ"], c:1, h:"সময় দেখতে কাজে লাগে।"},
+  {cat:"ধাঁধা", q:"কোন জিনিসের চাবি আছে কিন্তু তালা খুলতে পারে না?", a:["পিয়ানো","মানচিত্র","দরজা","বাক্স"], c:0, h:"এতে গান বাজানো যায়।"},
+  {cat:"বুদ্ধি", q:"কোন মাসে ২৮ দিন থাকে?", a:["শুধু ফেব্রুয়ারি","এপ্রিল","সব মাসেই","ডিসেম্বর"], c:2, h:"প্রতিটি মাসেই অন্তত ২৮ দিন থাকে!"},
+  {cat:"ধাঁধা", q:"কোন জিনিস যত শুকায় তত ভিজে যায়?", a:["সাবান","তোয়ালে","বৃষ্টি","স্পঞ্জ"], c:1, h:"স্নানের পর ব্যবহার করো।"},
+  {cat:"ধাঁধা", q:"কার গলা আছে কিন্তু মাথা নেই?", a:["বোতল","শার্ট","নদী","পেন্সিল"], c:0, h:"জল রাখতে কাজে লাগে।"},
+  {cat:"বুদ্ধি", q:"কোনটি বেশি ভারী: ১ কেজি তুলো নাকি ১ কেজি লোহা?", a:["তুলো","লোহা","সমান ওজন","বলা যাবে না"], c:2, h:"দুটোই ১ কেজি!"},
+  {cat:"ধাঁধা", q:"এক কোণে বসে সারা বিশ্ব ঘুরে বেড়ায় কে?", a:["ডাকটিকিট","মেঘ","চাকা","পাখি"], c:0, h:"খামের কোণায় থাকে।"},
+  {cat:"ধাঁধা", q:"কার অনেক দাঁত আছে কিন্তু কামড়াতে পারে না?", a:["হাঙর","চিরুনি","জিপার","করাত"], c:1, h:"চুল আঁচড়াতে কাজে লাগে।"},
+  {cat:"ধাঁধা", q:"কোন জিনিস শুধু উপরে ওঠে কিন্তু কখনো নামে না?", a:["বেলুন","বয়স","ধোঁয়া","ঘুড়ি"], c:1, h:"প্রতি জন্মদিনে বাড়ে!"},
+  {cat:"ধাঁধা", q:"কার একটা চোখ আছে কিন্তু দেখতে পায় না?", a:["সুই","আলু","ঝড়","ক্যামেরা"], c:0, h:"সেলাই করার কাজে লাগে।"},
+  {cat:"ধাঁধা", q:"শহর আছে বাড়ি নেই, জঙ্গল আছে গাছ নেই—এটা কী?", a:["মানচিত্র","স্বপ্ন","বই","ছবি"], c:0, h:"রাস্তা চিনতে লাগে।"},
+  {cat:"ধাঁধা", q:"কোন জিনিস ছিদ্রে ভরা তবুও জল ধরে রাখে?", a:["জাল","স্পঞ্জ","ঝুড়ি","ছাঁকনি"], c:1, h:"রান্নাঘরে জল শোষে।"},
+  {cat:"ধাঁধা", q:"কি ধরতে পারো কিন্তু ছুঁড়তে পারো না?", a:["বল","সর্দি","মাছ","ছায়া"], c:1, h:"হাঁচি হয়!"},
+  {cat:"ধাঁধা", q:"যতই নেবে ততই পেছনে রেখে যাবে—এটা কী?", a:["টাকা","পায়ের ছাপ","সময়","বালি"], c:1, h:"হাঁটলে পড়ে।"},
+  {cat:"ধাঁধা", q:"কোন জিনিস থেকে যত সরিয়ে নেবে তত বড় হবে?", a:["গর্ত","মেঘ","গাছ","ঋণ"], c:0, h:"মাটি খুঁড়লে বড় হয়!"},
+  {cat:"ধাঁধা", q:"কার নাম বললেই ভেঙে যায়?", a:["কাঁচ","নীরবতা","প্রতিজ্ঞা","বরফ"], c:1, h:"চুপ থাকা!"},
+  {cat:"বুদ্ধি", q:"১৭টি ভেড়ার মধ্যে ৯টি বাদে সব পালিয়ে গেল। কয়টি রইল?", a:["৮টি","৯টি","১৭টি","০টি"], c:1, h:"'৯টি বাদে' মানেই ৯টি বাকি।"},
+  {cat:"ধাঁধা", q:"সবসময় তোমার সামনে থাকে কিন্তু দেখা যায় না?", a:["নাক","ভবিষ্যৎ","হাওয়া","ছায়া"], c:1, h:"যা এখনো আসেনি।"}
+];
+
+// Deterministic generator for Levels up to 120 so every level is unique & gets HARDER!
+function getRiddle(lvl, lang) {
+  if (lang === "bn" && lvl <= BASE_BN.length) return { ...BASE_BN[lvl - 1], diff: lvl <= 8 ? "সহজ" : "মাঝারি" };
+  if (lang === "en" && lvl <= BASE_EN.length) return { ...BASE_EN[lvl - 1], diff: lvl <= 12 ? "EASY" : lvl <= 24 ? "MED" : "HARD" };
+
+  // Hard algorithmic number/logic/sequence puzzles for levels up to 120!
+  const k = lvl;
+  const type = k % 5;
+  const tier = k <= 40 ? "MED" : k <= 80 ? "HARD" : "GENIUS";
+  let q, ans, h;
+  if (type === 0) {
+    // Quadratic sequence: a*n^2 + b
+    const a = 1 + (k % 3), b = (k * 3) % 11;
+    const seq = [1,2,3,4].map(n => a*n*n + b);
+    ans = a*25 + b;
+    q = lang === "bn" ? `পরের সংখ্যাটি কত? ${seq.join(", ")}, …` : `Next in sequence: ${seq.join(", ")}, …`;
+    h = lang === "bn" ? `সূত্র: ${a}×n² + ${b}` : `Formula: ${a}×n² + ${b} (try n=5).`;
+  } else if (type === 1) {
+    // Arithmetic + multiplying gap
+    const s = 3 + (k % 9), d = 4 + (k % 7);
+    const seq = [s, s+d, s+2*d+2, s+3*d+6];
+    ans = s + 4*d + 12;
+    q = lang === "bn" ? `ধারাটি পূর্ণ করো: ${seq.join(", ")}, ?` : `Complete the pattern: ${seq.join(", ")}, ?`;
+    h = lang === "bn" ? `পার্থক্য প্রতিবার +2 করে বাড়ছে।` : `The gap grows by +2 each step.`;
+  } else if (type === 2) {
+    // Reverse algebra
+    const x = 5 + (k % 19), m = 2 + (k % 4), c = 7 + (k % 13);
+    const res = x * m + c;
+    ans = x;
+    q = lang === "bn" ? `যদি ${m}x + ${c} = ${res} হয়, তবে x = ?` : `If ${m}x + ${c} = ${res}, find x.`;
+    h = lang === "bn" ? `${res} থেকে ${c} বিয়োগ করে ${m} দিয়ে ভাগ করো।` : `(${res} − ${c}) ÷ ${m}.`;
+  } else if (type === 3) {
+    // Missing factor / percentage
+    const p = [10, 20, 25, 40, 50][k % 5];
+    const base = (4 + (k % 15)) * 20;
+    ans = Math.round(base * p / 100);
+    q = lang === "bn" ? `${base}-এর ${p}% কত হবে?` : `What is ${p}% of ${base}?`;
+    h = lang === "bn" ? `${base} × ${p} ÷ 100` : `Multiply by ${p}, divide by 100.`;
+  } else {
+    // Two-step logic: A + B*C
+    const A = 12 + (k % 25), B = 3 + (k % 8), C = 4 + (k % 7);
+    ans = A + B * C;
+    q = lang === "bn" ? `BODMAS অনুযায়ী মান: ${A} + ${B} × ${C} = ?` : `Apply BODMAS: ${A} + ${B} × ${C} = ?`;
+    h = lang === "bn" ? `আগে গুণ (${B}×${C}=${B*C}), তারপর যোগ!` : `Multiply first (${B}×${C}=${B*C}), then add ${A}.`;
+  }
+  const opts = new Set([ans]);
+  let bump = 1;
+  while (opts.size < 4) {
+    const delta = ((k + bump) % 3 === 0 ? bump * 2 : bump) * (bump % 2 === 0 ? 1 : -1);
+    if (ans + delta >= 0 && ans + delta !== ans) opts.add(ans + delta);
+    bump++;
+  }
+  const arr = [...opts].sort(() => Math.random() - 0.5);
+  return { cat: lang === "bn" ? "বুদ্ধি ও গণিত" : "Hard Logic", q, a: arr.map(String), c: arr.indexOf(ans), h, diff: tier };
+}
+
+let rAnsd = false, rHintU = false, rFiftyU = false, rLives = 3, rTime = 30, rTmr = null;
+function startRiddles() {
+  rLives = 3;
+  go("vRiddles");
+  loadRiddle();
+}
+function loadRiddle() {
+  if (rTmr) { clearInterval(rTmr); rTmr = null; }
+  if (S.level > 120) { S.level = 1; save(); }
+  rAnsd = false; rHintU = false; rFiftyU = false;
+  const p = getRiddle(S.level, S.lang);
+  $("rLvlBadge").textContent = `LVL ${S.level} / 120`;
+  $("rCat").textContent = p.cat;
+  $("rDiffTag").textContent = p.diff;
+  $("rLangBtn").textContent = S.lang === "en" ? "EN → বাংলা" : "বাংলা → EN";
+  $("rModeClassic").classList.toggle("active", S.mode === "classic");
+  $("rModeBlitz").classList.toggle("active", S.mode === "blitz");
+  $("rStreakBadge").classList.toggle("hidden", S.streak < 2);
+  $("rStreak").textContent = S.streak;
+  $("rProg").style.width = ((S.level - 1) / 120 * 100) + "%";
+  $("rQ").textContent = p.q;
+  $("rFb").className = "fb";
+  $("rNextBtn").classList.add("hidden");
+  $("rHintBtn").disabled = false; $("rFiftyBtn").disabled = false;
+
+  const box = $("rAns"); box.innerHTML = "";
+  p.a.forEach((opt, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "ans-btn";
+    b.innerHTML = `<span class="ans-key">${String.fromCharCode(65+i)}</span><span>${opt}</span>`;
+    b.onclick = () => pickRiddle(i, p);
+    box.appendChild(b);
+  });
+
+  if (S.mode === "blitz") {
+    rTime = Math.max(15, 32 - Math.floor(S.level / 10));
+    $("rTimerBadge").classList.remove("hidden"); $("rLives").classList.remove("hidden");
+    $("rTimer").textContent = rTime;
+    $("rLives").textContent = "❤️".repeat(rLives) + "🖤".repeat(Math.max(0, 3 - rLives));
+    rTmr = setTick(() => {
+      if (rAnsd) return;
+      rTime--; $("rTimer").textContent = rTime;
+      $("rTimerBadge").classList.toggle("low", rTime <= 6);
+      if (rTime <= 0) { clearInterval(rTmr); pickRiddle(-1, p, true); }
+    }, 1000);
+  } else {
+    $("rTimerBadge").classList.add("hidden"); $("rLives").classList.add("hidden");
+  }
+}
+function pickRiddle(idx, p, timeout = false) {
+  if (rAnsd) return;
+  ensureAudio(); rAnsd = true; if (rTmr) clearInterval(rTmr);
+  [...$("rAns").children].forEach((b, j) => {
+    b.disabled = true;
+    if (j === p.c) b.classList.add("correct");
+    if (j === idx && idx !== p.c) b.classList.add("wrong");
+  });
+  $("rHintBtn").disabled = true; $("rFiftyBtn").disabled = true;
+  if (idx === p.c) {
+    S.streak++;
+    const bonus = S.streak >= 3 ? 2 : 0;
+    const coinGain = (S.level > 30 ? 4 : 3) + (S.streak % 3 === 0 ? 2 : 0);
+    S.score += 10 + bonus * 3;
+    if (S.score > S.bestScore) S.bestScore = S.score;
+    if (!S.solvedIds.includes(S.level)) S.solvedIds.push(S.level);
+    if (S.level + 1 > S.maxUnlocked && S.level < 120) S.maxUnlocked = S.level + 1;
+    addCoins(coinGain); sfx.ok(); burst(30);
+    $("rFb").textContent = `✅ Correct! +${coinGain}🪙 ${S.streak>=2?`· 🔥 ${S.streak} streak!`:""}`;
+    $("rFb").className = "fb show good";
+  } else {
+    S.streak = 0; sfx.bad();
+    $("rCard").classList.remove("shake"); void $("rCard").offsetWidth; $("rCard").classList.add("shake");
+    if (S.mode === "blitz") { rLives--; $("rLives").textContent = "❤️".repeat(Math.max(0,rLives)) + "🖤".repeat(Math.max(0,3-rLives)); }
+    $("rFb").textContent = `${timeout?"⏱ Time up!":"❌ Wrong!"} Answer: ${p.a[p.c]} — ${p.h}`;
+    $("rFb").className = "fb show bad";
+  }
+  save();
+  if (S.mode === "blitz" && rLives <= 0) {
+    showModal("💔", "Out of Hearts!", "Blitz run ended. Try again!", "↻ Retry", () => startRiddles());
+  } else {
+    $("rNextBtn").textContent = idx === p.c ? "Next Level →" : "Try Next →";
+    $("rNextBtn").classList.remove("hidden");
+  }
+}
+$("rNextBtn").onclick = () => { sfx.tap(); S.level++; save(); loadRiddle(); };
+$("rLangBtn").onclick = () => { ensureAudio(); sfx.tap(); S.lang = S.lang === "en" ? "bn" : "en"; save(); loadRiddle(); };
+$("rModeClassic").onclick = () => { S.mode = "classic"; save(); loadRiddle(); };
+$("rModeBlitz").onclick = () => { S.mode = "blitz"; rLives = 3; save(); loadRiddle(); };
+$("rHintBtn").onclick = () => {
+  if (rAnsd || rHintU) return;
+  if (S.coins < 2) { sfx.bad(); $("rFb").textContent = "Need 2 coins!"; $("rFb").className = "fb show bad"; return; }
+  addCoins(-2); rHintU = true; $("rHintBtn").disabled = true; sfx.hint();
+  const p = getRiddle(S.level, S.lang);
+  $("rFb").textContent = "💡 " + p.h; $("rFb").className = "fb show hint";
+};
+$("rFiftyBtn").onclick = () => {
+  if (rAnsd || rFiftyU) return;
+  if (S.coins < 3) { sfx.bad(); $("rFb").textContent = "Need 3 coins!"; $("rFb").className = "fb show bad"; return; }
+  const p = getRiddle(S.level, S.lang);
+  const w = [0,1,2,3].filter(i => i !== p.c).sort(() => Math.random() - 0.5).slice(0, 2);
+  w.forEach(i => { $("rAns").children[i].classList.add("elim"); $("rAns").children[i].disabled = true; });
+  addCoins(-3); rFiftyU = true; $("rFiftyBtn").disabled = true; sfx.hint();
+};
+$("rMapBtn").onclick = () => {
+  go("vRMap");
+  const g = $("rMapGrid"); g.innerHTML = "";
+  for (let i = 1; i <= 120; i++) {
+    const b = document.createElement("button"); b.type = "button";
+    const done = S.solvedIds.includes(i), open = i <= S.maxUnlocked;
+    b.className = "lvl-t " + (done ? "done" : i === S.level ? "cur" : open ? "open" : "");
+    b.textContent = open ? i : "🔒";
+    if (open) b.onclick = () => { S.level = i; save(); startRiddles(); };
+    else b.disabled = true;
+    g.appendChild(b);
+  }
+};
+$("rMapBack").onclick = () => startRiddles();
+
+/* ==================== 2. COLOR TRAP (120 HARD LEVELS) ==================== */
+const COLORS = [
+  { n: "RED", h: "#ff4757" }, { n: "BLUE", h: "#3b82f6" },
+  { n: "GREEN", h: "#2ed573" }, { n: "YELLOW", h: "#ffd32a" },
+  { n: "PURPLE", h: "#a855f7" }, { n: "ORANGE", h: "#ff9f43" },
+  { n: "PINK", h: "#ff6b9d" }, { n: "CYAN", h: "#22d3ee" }
+];
+let ct = { prog: 0, need: 5, lives: 3, time: 4.5, maxT: 4.5, tmr: null, ans: "", locked: false };
+function startColorTrap() {
+  const L = S.ctLvl;
+  ct.prog = 0; ct.need = 5 + Math.floor(L / 15);
+  ct.lives = 3; ct.maxT = Math.max(1.5, 4.6 - L * 0.025);
+  ct.locked = false;
+  go("vColorTrap");
+  nextCtQ();
+}
+function nextCtQ() {
+  if (ct.tmr) clearInterval(ct.tmr);
+  const L = S.ctLvl;
+  const poolSize = L <= 10 ? 4 : L <= 35 ? 6 : 8;
+  const pool = COLORS.slice(0, poolSize);
+  const wordObj = pool[Math.floor(Math.random() * pool.length)];
+  let inkObj = pool[Math.floor(Math.random() * pool.length)];
+  while (inkObj.n === wordObj.n) inkObj = pool[Math.floor(Math.random() * pool.length)];
+
+  // Hard rule flip after level 8!
+  const askWord = (L >= 8 && Math.random() < (L >= 40 ? 0.45 : 0.3));
+  ct.ans = askWord ? wordObj.n : inkObj.n;
+
+  $("ctLvlBadge").textContent = `LVL ${L} / 120`;
+  $("ctProgBadge").textContent = `${ct.prog} / ${ct.need}`;
+  $("ctBar").style.width = (ct.prog / ct.need * 100) + "%";
+  $("ctLives").textContent = "❤️".repeat(ct.lives) + "🖤".repeat(Math.max(0, 3 - ct.lives));
+  $("ctRule").textContent = askWord ? "📖 TAP THE WORD (NOT COLOR!)" : "🎨 TAP THE INK COLOR!";
+  $("ctWord").textContent = wordObj.n;
+  $("ctWord").style.color = inkObj.h;
+  $("ctFb").className = "fb";
+
+  const optCount = L <= 20 ? 4 : 6;
+  const choices = new Set([ct.ans]);
+  while (choices.size < Math.min(optCount, pool.length)) choices.add(pool[Math.floor(Math.random() * pool.length)].n);
+  const arr = [...choices].sort(() => Math.random() - 0.5);
+  const box = $("ctOpts"); box.innerHTML = "";
+  arr.forEach(name => {
+    const col = COLORS.find(x => x.n === name);
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "ct-btn";
+    btn.textContent = name;
+    // Trap button bg color on high levels!
+    const fakeBg = L >= 15 ? pool[Math.floor(Math.random() * pool.length)].h : col.h;
+    btn.style.background = fakeBg;
+    btn.onclick = () => pickCt(name);
+    box.appendChild(btn);
+  });
+
+  ct.time = ct.maxT;
+  $("ctTimerBadge").textContent = `⏱ ${ct.time.toFixed(1)}s`;
+  $("ctTimerBadge").classList.remove("low");
+  ct.tmr = setTick(() => {
+    if (ct.locked) return;
+    ct.time -= 0.1;
+    $("ctTimerBadge").textContent = `⏱ ${Math.max(0, ct.time).toFixed(1)}s`;
+    $("ctTimerBadge").classList.toggle("low", ct.time <= 1.2);
+    if (ct.time <= 0) { clearInterval(ct.tmr); pickCt("__TIME__"); }
+  }, 100);
+}
+function pickCt(name) {
+  if (ct.locked) return;
+  ensureAudio(); ct.locked = true; if (ct.tmr) clearInterval(ct.tmr);
+  if (name === ct.ans) {
+    ct.prog++; sfx.ok();
+    if (ct.prog >= ct.need) {
+      const reward = 3 + Math.floor(S.ctLvl / 12);
+      addCoins(reward); S.ctLvl = Math.min(120, S.ctLvl + 1); save();
+      sfx.win(); burst(55);
+      showModal("⚡", "Color Master!", `Level cleared! +${reward} coins earned.`, "Next Level →", () => startColorTrap());
+      return;
+    }
+    setWait(() => { ct.locked = false; nextCtQ(); }, 180);
+  } else {
+    ct.lives--; sfx.bad();
+    $("ctCard").classList.remove("shake"); void $("ctCard").offsetWidth; $("ctCard").classList.add("shake");
+    $("ctFb").textContent = name === "__TIME__" ? `⏱ Too slow! Answer: ${ct.ans}` : `❌ Wrong! Answer: ${ct.ans}`;
+    $("ctFb").className = "fb show bad";
+    if (ct.lives <= 0) {
+      setWait(() => showModal("💔", "Game Over!", "Try again — keep eyes sharp!", "↻ Retry", () => startColorTrap()), 500);
+    } else setWait(() => { ct.locked = false; nextCtQ(); }, 650);
+  }
+}
+
+/* ==================== 3. MEMORY FLIP (110 HARD LEVELS) ==================== */
+const MEM_EMOJIS = ["🚀","🔥","💎","⚡","🎯","🧠","🦁","🐉","🍕","🎮","🌟","🍀","🦋","🎸","🏆","👑","🛸","🌈","🍎","🎲","🧩","🦊","🐸","🐙","🎈","⚽","🔔","🎵","🌙","❄️"];
+let mem = { first: null, lock: false, matched: 0, totalPairs: 6, moves: 0, maxMoves: 16, time: 45, tmr: null };
+function startMemory() {
+  const L = S.memLvl;
+  let cols, rows;
+  if (L <= 4) { cols = 3; rows = 2; }
+  else if (L <= 14) { cols = 4; rows = 3; }
+  else if (L <= 35) { cols = 4; rows = 4; }
+  else if (L <= 65) { cols = 5; rows = 4; }
+  else { cols = 6; rows = 5; }
+  const pairs = (cols * rows) / 2;
+  mem = {
+    first: null, lock: false, matched: 0, totalPairs: pairs,
+    moves: 0, maxMoves: Math.max(pairs + 4, Math.round(pairs * (2.6 - Math.min(0.8, L * 0.008)))),
+    time: Math.max(25, pairs * 6 - Math.floor(L / 4)), tmr: null
+  };
+  go("vMemory");
+  $("memLvlBadge").textContent = `LVL ${L} / 110`;
+  $("memMovesBadge").textContent = `Moves: 0/${mem.maxMoves}`;
+  $("memTimerBadge").textContent = `⏱ ${mem.time}s`;
+  $("memFb").className = "fb";
+
+  const pool = MEM_EMOJIS.slice().sort(() => Math.random() - 0.5).slice(0, pairs);
+  const deck = [...pool, ...pool].sort(() => Math.random() - 0.5);
+  const g = $("memGrid"); g.innerHTML = "";
+  g.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  deck.forEach(em => {
+    const c = document.createElement("button");
+    c.type = "button"; c.className = "m-card"; c.textContent = em; c.dataset.em = em;
+    c.onclick = () => flipMem(c);
+    g.appendChild(c);
+  });
+
+  mem.tmr = setTick(() => {
+    mem.time--; $("memTimerBadge").textContent = `⏱ ${mem.time}s`;
+    $("memTimerBadge").classList.toggle("low", mem.time <= 8);
+    if (mem.time <= 0) {
+      clearInterval(mem.tmr); mem.lock = true; sfx.bad();
+      showModal("⏱", "Time's Up!", "Be faster next try!", "↻ Retry", () => startMemory());
+    }
+  }, 1000);
+}
+function flipMem(card) {
+  if (mem.lock || card.classList.contains("open") || card.classList.contains("matched")) return;
+  ensureAudio(); sfx.tap(); card.classList.add("open");
+  if (!mem.first) { mem.first = card; return; }
+  mem.moves++; $("memMovesBadge").textContent = `Moves: ${mem.moves}/${mem.maxMoves}`;
+  const a = mem.first, b = card; mem.first = null;
+  if (a.dataset.em === b.dataset.em) {
+    a.classList.add("matched"); b.classList.add("matched");
+    mem.matched++; sfx.ok();
+    if (mem.matched === mem.totalPairs) {
+      clearInterval(mem.tmr);
+      const reward = 4 + (mem.moves <= mem.totalPairs + 4 ? 4 : 0);
+      addCoins(reward); S.memLvl = Math.min(110, S.memLvl + 1); save();
+      sfx.win(); burst(55);
+      showModal("🃏", "All Pairs Found!", `Cleared in ${mem.moves} moves! +${reward} coins.`, "Next Level →", () => startMemory());
+    }
+  } else {
+    mem.lock = true; sfx.bad();
+    setWait(() => {
+      a.classList.remove("open"); b.classList.remove("open"); mem.lock = false;
+      if (mem.moves >= mem.maxMoves) {
+        clearInterval(mem.tmr); mem.lock = true;
+        showModal("💔", "Out of Moves!", "Try remembering positions carefully!", "↻ Retry", () => startMemory());
+      }
+    }, 520);
+  }
+}
+$("memRestartBtn").onclick = () => startMemory();
+
+/* ==================== 4. FAST MATH RUSH (120 HARD LEVELS) ==================== */
+let fm = { prog: 0, need: 6, time: 45, lives: 3, streak: 0, ans: 0, lock: false, tmr: null };
+function startMath() {
+  const L = S.mathLvl;
+  fm = { prog: 0, need: 6 + Math.floor(L / 18), time: Math.max(25, 48 - Math.floor(L / 6)), lives: 3, streak: 0, ans: 0, lock: false, tmr: null };
+  go("vMath");
+  $("mLvlBadge").textContent = `LVL ${L} / 120`;
+  $("mTimerBadge").textContent = `⏱ ${fm.time}s`;
+  fm.tmr = setTick(() => {
+    fm.time--; $("mTimerBadge").textContent = `⏱ ${fm.time}s`;
+    $("mTimerBadge").classList.toggle("low", fm.time <= 8);
+    if (fm.time <= 0) {
+      clearInterval(fm.tmr); fm.lock = true; sfx.bad();
+      showModal("⏱", "Time Up!", `Solved ${fm.prog}/${fm.need}. Retry to clear!`, "↻ Retry", () => startMath());
+    }
+  }, 1000);
+  nextMathQ();
+}
+function nextMathQ() {
+  const L = S.mathLvl;
+  const maxN = Math.min(99, 10 + L * 1.1);
+  let eq, ans;
+  const r = Math.random();
+  if (L >= 25 && r < 0.25) {
+    // a * b + c
+    const a = 3 + Math.floor(Math.random() * Math.min(15, 4 + L/6));
+    const b = 2 + Math.floor(Math.random() * 9);
+    const c = 2 + Math.floor(Math.random() * 18);
+    eq = `${a} × ${b} + ${c} = ?`; ans = a * b + c;
+  } else if (L >= 12 && r < 0.5) {
+    const b = 2 + Math.floor(Math.random() * Math.min(12, 3 + L/10));
+    const q = 3 + Math.floor(Math.random() * Math.min(16, 5 + L/6));
+    eq = `${b * q} ÷ ${b} = ?`; ans = q;
+  } else if (L >= 5 && r < 0.72) {
+    const a = 2 + Math.floor(Math.random() * Math.min(20, 6 + L/5));
+    const b = 2 + Math.floor(Math.random() * 12);
+    eq = `${a} × ${b} = ?`; ans = a * b;
+  } else if (r < 0.86) {
+    const a = 5 + Math.floor(Math.random() * maxN);
+    const b = 2 + Math.floor(Math.random() * a);
+    eq = `${a} − ${b} = ?`; ans = a - b;
+  } else {
+    const a = 4 + Math.floor(Math.random() * maxN);
+    const b = 4 + Math.floor(Math.random() * maxN);
+    eq = `${a} + ${b} = ?`; ans = a + b;
+  }
+  fm.ans = ans;
+  $("mEq").textContent = eq;
+  $("mTargetBadge").textContent = `${fm.prog} / ${fm.need}`;
+  $("mBar").style.width = (fm.prog / fm.need * 100) + "%";
+  $("mLives").textContent = "❤️".repeat(fm.lives) + "🖤".repeat(Math.max(0, 3 - fm.lives));
+  $("mStreakBadge").classList.toggle("hidden", fm.streak < 2);
+  $("mStreak").textContent = fm.streak;
+  $("mFb").className = "fb";
+
+  const set = new Set([ans]);
+  while (set.size < 4) {
+    const d = (1 + Math.floor(Math.random() * 9)) * (Math.random() < 0.5 ? 1 : -1);
+    if (ans + d >= 0) set.add(ans + d);
+  }
+  const box = $("mOpts"); box.innerHTML = "";
+  [...set].sort(() => Math.random() - 0.5).forEach(v => {
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "math-btn"; btn.textContent = v;
+    btn.onclick = () => pickMath(v, btn);
+    box.appendChild(btn);
+  });
+}
+function pickMath(v, btn) {
+  if (fm.lock) return;
+  ensureAudio();
+  if (v === fm.ans) {
+    btn.classList.add("correct"); fm.prog++; fm.streak++; sfx.ok();
+    if (fm.prog >= fm.need) {
+      clearInterval(fm.tmr);
+      const reward = 5 + Math.floor(S.mathLvl / 10);
+      addCoins(reward); S.mathLvl = Math.min(120, S.mathLvl + 1); save();
+      sfx.win(); burst(55);
+      showModal("🔢", "Math Genius!", `Level cleared! +${reward} coins farmed.`, "Next Level →", () => startMath());
+      return;
+    }
+    fm.lock = true; setWait(() => { fm.lock = false; nextMathQ(); }, 180);
+  } else {
+    btn.classList.add("wrong"); fm.streak = 0; fm.lives--; sfx.bad();
+    $("mCard").classList.remove("shake"); void $("mCard").offsetWidth; $("mCard").classList.add("shake");
+    if (fm.lives <= 0) {
+      clearInterval(fm.tmr); fm.lock = true;
+      showModal("💔", "Out of Hearts!", `Answer was ${fm.ans}. Retry!`, "↻ Retry", () => startMath());
+    } else {
+      fm.lock = true;
+      $("mFb").textContent = `❌ Answer: ${fm.ans}`; $("mFb").className = "fb show bad";
+      setWait(() => { fm.lock = false; nextMathQ(); }, 450);
+    }
+  }
+}
+
+/* ==================== 5. ODD ONE OUT (120 HARD LEVELS) ==================== */
+const ODD_PAIRS = [
+  ["😀","😃"],["🔒","🔓"],["🌙","🌛"],["🍀","☘️"],["🐱","😺"],["🍎","🍅"],["🍋","🍐"],
+  ["❤️","🧡"],["⭐","🌟"],["🔵","🟣"],["⚽","🏀"],["🚗","🚕"],["🐶","🐺"],["🐸","🐢"],
+  ["🌸","🌺"],["🔔","🔕"],["📦","🎁"],["🎵","🎶"],["☀️","🌤️"],["⚡","🔥"],["👑","🎩"]
+];
+let odd = { round: 1, maxR: 3, lives: 3, time: 6, lock: false, tmr: null };
+function startOdd() {
+  odd = { round: 1, maxR: 3 + Math.floor(S.oddLvl / 30), lives: 3, time: 6, lock: false, tmr: null };
+  go("vOdd"); nextOddRound();
+}
+function nextOddRound() {
+  if (odd.tmr) clearInterval(odd.tmr);
+  const L = S.oddLvl;
+  const side = L <= 6 ? 3 : L <= 18 ? 4 : L <= 40 ? 5 : L <= 70 ? 6 : 7;
+  const maxT = Math.max(4.0, 6.8 - L * 0.02);
+  const [base, diff] = ODD_PAIRS[(L * 3 + odd.round) % ODD_PAIRS.length];
+  const total = side * side;
+  const oddIdx = Math.floor(Math.random() * total);
+
+  $("oLvlBadge").textContent = `LVL ${L} / 120`;
+  $("oRoundBadge").textContent = `${odd.round} / ${odd.maxR}`;
+  $("oLives").textContent = "❤️".repeat(odd.lives) + "🖤".repeat(Math.max(0, 3 - odd.lives));
+  $("oFb").className = "fb";
+  $("oHint").textContent = L >= 50 ? "Ultra-hard lookalike! Tap the odd one!" : "Find the 1 different emoji!";
+
+  const g = $("oGrid"); g.innerHTML = "";
+  g.style.gridTemplateColumns = `repeat(${side}, 1fr)`;
+  for (let i = 0; i < total; i++) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "odd-cell";
+    b.textContent = i === oddIdx ? diff : base;
+    // Slight color-shift camouflage on hard levels
+    if (L >= 25 && i !== oddIdx && Math.random() < 0.15) b.style.opacity = "0.9";
+    b.onclick = () => pickOdd(i === oddIdx, b, oddIdx);
+    g.appendChild(b);
+  }
+
+  odd.time = maxT; $("oTimerBadge").textContent = `⏱ ${odd.time.toFixed(1)}s`;
+  odd.tmr = setTick(() => {
+    if (odd.lock) return;
+    odd.time -= 0.1; $("oTimerBadge").textContent = `⏱ ${Math.max(0, odd.time).toFixed(1)}s`;
+    $("oTimerBadge").classList.toggle("low", odd.time <= 1.5);
+    if (odd.time <= 0) { clearInterval(odd.tmr); pickOdd(false, null, oddIdx, true); }
+  }, 100);
+}
+function pickOdd(correct, btn, oddIdx, timeout = false) {
+  if (odd.lock) return;
+  ensureAudio(); odd.lock = true; if (odd.tmr) clearInterval(odd.tmr);
+  if (correct) {
+    if (btn) btn.style.borderColor = "#5eeaa0";
+    sfx.ok();
+    if (odd.round >= odd.maxR) {
+      const reward = 4 + Math.floor(S.oddLvl / 12);
+      addCoins(reward); S.oddLvl = Math.min(120, S.oddLvl + 1); save();
+      sfx.win(); burst(50);
+      showModal("👀", "Eagle Eyes!", `Level cleared! +${reward} coins.`, "Next Level →", () => startOdd());
+      return;
+    }
+    odd.round++; setWait(() => { odd.lock = false; nextOddRound(); }, 250);
+  } else {
+    odd.lives--; sfx.bad();
+    $("oGrid").children[oddIdx].style.borderColor = "#5eeaa0";
+    $("oGrid").children[oddIdx].style.background = "rgba(25,92,70,0.7)";
+    $("oFb").textContent = timeout ? "⏱ Time's up! Highlighted in green." : "❌ Wrong one! Highlighted in green.";
+    $("oFb").className = "fb show bad";
+    if (odd.lives <= 0) setWait(() => showModal("💔", "Missed It!", "Try again!", "↻ Retry", () => startOdd()), 700);
+    else setWait(() => { odd.lock = false; nextOddRound(); }, 750);
+  }
+}
+
+/* ==================== 6. CHESS ARENA ==================== */
+const GL = { wp:"♙",wn:"♘",wb:"♗",wr:"♖",wq:"♕",wk:"♔",bp:"♟",bn:"♞",bb:"♝",br:"♜",bq:"♛",bk:"♚" };
+const PV = { p:100,n:320,b:330,r:500,q:900,k:20000 };
+let ch = { b:[], turn:"w", cs:{wK:1,wQ:1,bK:1,bQ:1}, ep:null, hist:[], cap:{w:[],b:[]}, sel:null, leg:[], last:null, hint:null, flip:false, vsAI:true, over:false, busy:false, promo:null };
+
+function initChess(vsAI) {
+  ch = { b:[], turn:"w", cs:{wK:1,wQ:1,bK:1,bQ:1}, ep:null, hist:[], cap:{w:[],b:[]}, sel:null, leg:[], last:null, hint:null, flip:false, vsAI, over:false, busy:false, promo:null };
+  const bk = ["r","n","b","q","k","b","n","r"];
+  ch.b = Array.from({length:8},(_,r)=> r===0?bk.map(t=>"b"+t):r===1?Array(8).fill("bp"):r===6?Array(8).fill("wp"):r===7?bk.map(t=>"w"+t):Array(8).fill(null));
+  $("chModeLbl").textContent = vsAI ? `vs Bot (${S.chessDiff})` : "2P Friend";
+  go("vChess"); renderChess();
+}
+const inB = (r,c) => r>=0&&r<8&&c>=0&&c<8;
+const cpB = b => b.map(r=>r.slice());
+function findK(b,co){ for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]===co+"k")return{r,c};return null; }
+function atk(b,r,c,by){
+  const pd=by==="w"?1:-1;
+  for(const dc of[-1,1])if(inB(r+pd,c+dc)&&b[r+pd][c+dc]===by+"p")return true;
+  for(const[dr,dc]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])if(inB(r+dr,c+dc)&&b[r+dr][c+dc]===by+"n")return true;
+  for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if((dr||dc)&&inB(r+dr,c+dc)&&b[r+dr][c+dc]===by+"k")return true;
+  for(const[dr,dc]of[[-1,0],[1,0],[0,-1],[0,1]]){let nr=r+dr,nc=c+dc;while(inB(nr,nc)){const p=b[nr][nc];if(p){if(p[0]===by&&(p[1]==="r"||p[1]==="q"))return true;break;}nr+=dr;nc+=dc;}}
+  for(const[dr,dc]of[[-1,-1],[-1,1],[1,-1],[1,1]]){let nr=r+dr,nc=c+dc;while(inB(nr,nc)){const p=b[nr][nc];if(p){if(p[0]===by&&(p[1]==="b"||p[1]==="q"))return true;break;}nr+=dr;nc+=dc;}}
+  return false;
+}
+const inChk = (b,co) => { const k=findK(b,co); return k?atk(b,k.r,k.c,co==="w"?"b":"w"):false; };
+function pMoves(pos,co){
+  const{b,cs,ep}=pos,m=[],op=co==="w"?"b":"w";
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const p=b[r][c]; if(!p||p[0]!==co)continue; const t=p[1];
+    if(t==="p"){
+      const d=co==="w"?-1:1,sr=co==="w"?6:1,pr=co==="w"?0:7,r1=r+d;
+      if(inB(r1,c)&&!b[r1][c]){
+        if(r1===pr)m.push({fr:r,fc:c,tr:r1,tc:c,promo:"q"});
+        else{m.push({fr:r,fc:c,tr:r1,tc:c});if(r===sr&&!b[r+d*2][c])m.push({fr:r,fc:c,tr:r+d*2,tc:c,dbl:1});}
+      }
+      for(const dc of[-1,1]){const nc=c+dc;if(!inB(r1,nc))continue;const tg=b[r1][nc];
+        if(tg&&tg[0]===op)m.push({fr:r,fc:c,tr:r1,tc:nc,cap:tg,promo:r1===pr?"q":null});
+        else if(ep&&ep.r===r1&&ep.c===nc)m.push({fr:r,fc:c,tr:r1,tc:nc,cap:op+"p",ep:1});
+      }
+    } else if(t==="n"){
+      for(const[dr,dc]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){const nr=r+dr,nc=c+dc;if(!inB(nr,nc))continue;const tg=b[nr][nc];if(!tg||tg[0]===op)m.push({fr:r,fc:c,tr:nr,tc:nc,cap:tg});}
+    } else if(t==="b"||t==="r"||t==="q"){
+      const dirs=[]; if(t!=="r")dirs.push([-1,-1],[-1,1],[1,-1],[1,1]); if(t!=="b")dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+      for(const[dr,dc]of dirs){let nr=r+dr,nc=c+dc;while(inB(nr,nc)){const tg=b[nr][nc];if(!tg)m.push({fr:r,fc:c,tr:nr,tc:nc});else{if(tg[0]===op)m.push({fr:r,fc:c,tr:nr,tc:nc,cap:tg});break;}nr+=dr;nc+=dc;}}
+    } else {
+      for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(dr||dc){const nr=r+dr,nc=c+dc;if(!inB(nr,nc))continue;const tg=b[nr][nc];if(!tg||tg[0]===op)m.push({fr:r,fc:c,tr:nr,tc:nc,cap:tg});}
+      const row=co==="w"?7:0;
+      if(r===row&&c===4&&!inChk(b,co)){
+        if(cs[co+"K"]&&!b[row][5]&&!b[row][6]&&b[row][7]===co+"r"&&!atk(b,row,5,op)&&!atk(b,row,6,op))m.push({fr:row,fc:4,tr:row,tc:6,cst:"K"});
+        if(cs[co+"Q"]&&!b[row][3]&&!b[row][2]&&!b[row][1]&&b[row][0]===co+"r"&&!atk(b,row,3,op)&&!atk(b,row,2,op))m.push({fr:row,fc:4,tr:row,tc:2,cst:"Q"});
+      }
+    }
+  }
+  return m;
+}
+function applyCh(pos,m){
+  const b=cpB(pos.b),cs={...pos.cs},p=b[m.fr][m.fc],co=p[0];let ep=null;
+  b[m.fr][m.fc]=null;
+  if(m.ep)b[m.fr][m.tc]=null;
+  if(m.cst==="K"){b[m.fr][5]=b[m.fr][7];b[m.fr][7]=null;}
+  if(m.cst==="Q"){b[m.fr][3]=b[m.fr][0];b[m.fr][0]=null;}
+  b[m.tr][m.tc]=m.promo?co+m.promo:p;
+  if(m.dbl)ep={r:(m.fr+m.tr)/2,c:m.fc};
+  if(p==="wk"){cs.wK=0;cs.wQ=0;}if(p==="bk"){cs.bK=0;cs.bQ=0;}
+  if((m.fr===7&&m.fc===0)||(m.tr===7&&m.tc===0))cs.wQ=0;
+  if((m.fr===7&&m.fc===7)||(m.tr===7&&m.tc===7))cs.wK=0;
+  if((m.fr===0&&m.fc===0)||(m.tr===0&&m.tc===0))cs.bQ=0;
+  if((m.fr===0&&m.fc===7)||(m.tr===0&&m.tc===7))cs.bK=0;
+  return{b,cs,ep};
+}
+const legMoves=(pos,co)=>pMoves(pos,co).filter(m=>!inChk(applyCh(pos,m).b,co));
+function evalCh(b){ let s=0;for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=b[r][c];if(!p)continue;const ctr=(3.5-Math.abs(3.5-r))+(3.5-Math.abs(3.5-c));s+=(p[0]==="w"?1:-1)*(PV[p[1]]+ctr*4);}return s; }
+function mm(pos,d,a,be,mx){
+  const co=mx?"w":"b",mv=legMoves(pos,co);
+  if(!mv.length)return inChk(pos.b,co)?(mx?-99999-d:99999+d):0;
+  if(d===0)return evalCh(pos.b);
+  mv.sort((x,y)=>(y.cap?PV[y.cap[1]]:0)-(x.cap?PV[x.cap[1]]:0));
+  if(mx){let v=-1e9;for(const m of mv){v=Math.max(v,mm(applyCh(pos,m),d-1,a,be,false));a=Math.max(a,v);if(be<=a)break;}return v;}
+  let v=1e9;for(const m of mv){v=Math.min(v,mm(applyCh(pos,m),d-1,a,be,true));be=Math.min(be,v);if(be<=a)break;}return v;
+}
+function bestCh(pos,co,diff){
+  const mv=legMoves(pos,co);if(!mv.length)return null;
+  if(diff==="easy"){const cs=mv.filter(m=>m.cap);return(cs.length&&Math.random()<0.6)?cs[Math.floor(Math.random()*cs.length)]:mv[Math.floor(Math.random()*mv.length)];}
+  const d=diff==="hard"?2:1,mx=co==="w";let bv=mx?-1e9:1e9,bm=mv[0];
+  for(const m of mv){const v=mm(applyCh(pos,m),d-1,-1e9,1e9,!mx)+(Math.random()-0.5)*10;if((mx&&v>bv)||(!mx&&v<bv)){bv=v;bm=m;}}
+  return bm;
+}
+function doChMove(m){
+  ch.hist.push({b:cpB(ch.b),turn:ch.turn,cs:{...ch.cs},ep:ch.ep?{...ch.ep}:null,cap:{w:ch.cap.w.slice(),b:ch.cap.b.slice()},last:ch.last?{...ch.last}:null});
+  if(m.cap)ch.cap[ch.turn].push(m.cap);
+  const nx=applyCh(ch,m);ch.b=nx.b;ch.cs=nx.cs;ch.ep=nx.ep;ch.last=m;ch.sel=null;ch.leg=[];ch.hint=null;
+  ch.turn=ch.turn==="w"?"b":"w";
+  const opM=legMoves(ch,ch.turn),chk=inChk(ch.b,ch.turn);
+  if(m.cap)sfx.clack();else if(chk)sfx.hint();else sfx.tap();
+  if(!opM.length){
+    ch.over=true;renderChess();
+    if(chk){
+      const w=ch.turn==="w"?"b":"w";
+      if(ch.vsAI&&w==="w"){const rw=S.chessDiff==="hard"?20:S.chessDiff==="medium"?10:5;S.chessWins++;addCoins(rw);sfx.win();burst(80);showModal("👑","You Won!",`Checkmate! +${rw} coins.`,"Play Again",()=>initChess(true));}
+      else if(ch.vsAI){sfx.bad();showModal("🤖","Checkmate!","Computer wins!","Play Again",()=>initChess(true));}
+      else{addCoins(3);sfx.win();burst(60);showModal("👑",`${w==="w"?"White":"Black"} Wins!`,"Checkmate! +3 coins.","Play Again",()=>initChess(false));}
+    } else showModal("🤝","Stalemate!","Draw game.","Play Again",()=>initChess(ch.vsAI));
+    return;
+  }
+  renderChess();
+  if(ch.vsAI&&ch.turn==="b"&&!ch.over){
+    ch.busy=true;$("chStatus").textContent="Bot thinking…";
+    setWait(()=>{const am=bestCh(ch,"b",S.chessDiff);ch.busy=false;if(am)doChMove(am);},280);
+  }
+}
+function renderChess(){
+  const bd=$("chBoard");bd.innerHTML="";
+  const wc=inChk(ch.b,"w"),bc=inChk(ch.b,"b"),cc=ch.turn==="w"?wc:bc;
+  $("chBar").className="ch-bar"+(ch.over?" over":cc?" check":"");
+  $("chDot").className="turn-dot "+ch.turn;
+  $("chStatus").textContent=ch.over?"Game Over":cc?`${ch.turn==="w"?"White":"Black"} CHECK!`:`${ch.turn==="w"?"White":"Black"}'s Turn`;
+  const val=l=>l.reduce((s,p)=>s+({p:1,n:3,b:3,r:5,q:9,k:0}[p[1]]||0),0);
+  const tc=ch.flip?"w":"b",bc2=ch.flip?"b":"w";
+  $("capTop").textContent=ch.cap[tc].map(p=>GL[p]).join("");
+  $("capBot").textContent=ch.cap[bc2].map(p=>GL[p]).join("");
+  const df=val(ch.cap[tc])-val(ch.cap[bc2]);
+  $("advTop").textContent=df>0?"+"+df:"";$("advBot").textContent=df<0?"+"+(-df):"";
+
+  for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
+    const r=ch.flip?7-vr:vr,c=ch.flip?7-vc:vc;
+    const sq=document.createElement("div");sq.className="sq "+((r+c)%2===0?"light":"dark");
+    if(ch.last&&((ch.last.fr===r&&ch.last.fc===c)||(ch.last.tr===r&&ch.last.tc===c)))sq.classList.add("last");
+    if(ch.sel&&ch.sel.r===r&&ch.sel.c===c)sq.classList.add("selected");
+    if(ch.hint&&ch.hint.fr===r&&ch.hint.fc===c)sq.classList.add("hint-from");
+    if(ch.hint&&ch.hint.tr===r&&ch.hint.tc===c)sq.classList.add("hint-to");
+    const p=ch.b[r][c];
+    if((p==="wk"&&wc)||(p==="bk"&&bc))sq.classList.add("in-check");
+    if(p){const sp=document.createElement("span");sp.className="piece "+(p[0]==="w"?"white":"black");sp.textContent=GL[p];sq.appendChild(sp);}
+    if(ch.leg.find(m=>m.tr===r&&m.tc===c)){const ind=document.createElement("span");ind.className=p?"capture-ring":"move-dot";sq.appendChild(ind);}
+    sq.onclick=()=>{
+      if(ch.over||ch.busy||ch.promo||(ch.vsAI&&ch.turn==="b"))return;
+      ensureAudio();
+      const mv=ch.leg.find(m=>m.tr===r&&m.tc===c);
+      if(mv){
+        if(mv.promo){
+          ch.promo=mv;const pg=$("promoGrid");pg.innerHTML="";
+          ["q","r","b","n"].forEach(t=>{const b=document.createElement("button");b.type="button";b.className="promo-btn";b.textContent=GL[ch.turn+t];b.onclick=()=>{const m2={...ch.promo,promo:t};ch.promo=null;$("promoModal").classList.add("hidden");doChMove(m2);};pg.appendChild(b);});
+          $("promoModal").classList.remove("hidden");return;
+        }
+        doChMove(mv);return;
+      }
+      if(p&&p[0]===ch.turn){sfx.tap();ch.sel={r,c};ch.leg=legMoves(ch,ch.turn).filter(m=>m.fr===r&&m.fc===c);renderChess();}
+      else{ch.sel=null;ch.leg=[];renderChess();}
+    };
+    bd.appendChild(sq);
+  }
+  $("chUndo").disabled=!ch.hist.length||ch.busy;
+}
+$("chUndo").onclick=()=>{
+  if(!ch.hist.length||ch.busy)return;
+  const st=(ch.vsAI&&ch.turn==="w"&&ch.hist.length>=2)?2:1;let sn=null;
+  for(let i=0;i<st&&ch.hist.length;i++)sn=ch.hist.pop();
+  if(sn){ch.b=sn.b;ch.turn=sn.turn;ch.cs=sn.cs;ch.ep=sn.ep;ch.cap=sn.cap;ch.last=sn.last;ch.sel=null;ch.leg=[];ch.hint=null;ch.over=false;renderChess();}
+};
+$("chHint").onclick=()=>{
+  if(ch.over||ch.busy)return;
+  if(S.coins<2){sfx.bad();$("chStatus").textContent="Need 2 coins!";return;}
+  const bm=bestCh(ch,ch.turn,"hard");if(bm){addCoins(-2);sfx.hint();ch.hint=bm;renderChess();}
+};
+$("chFlip").onclick=()=>{sfx.tap();ch.flip=!ch.flip;renderChess();};
+$("chNew").onclick=()=>initChess(ch.vsAI);
+
+/* ==================== 7. CARROM ARENA (PHYSICS CANVAS) ==================== */
+const crC = $("carromCanvas"), crX = crC.getContext("2d");
+const CW = 440, PAD = 32, PK_R = 21, COIN_R = 12, STR_R = 15;
+const POCKETS = [{x:PAD+6,y:PAD+6},{x:CW-PAD-6,y:PAD+6},{x:PAD+6,y:CW-PAD-6},{x:CW-PAD-6,y:CW-PAD-6}];
+let crRaf = null;
+let cr = {
+  pieces: [], striker: null, turn: "w", scoreW: 0, scoreB: 0, vsAI: true,
+  phase: "aim", drag: null, pottedThisTurn: [], over: false, queenOwner: null, aiWait: false
+};
+
+function resetStriker() {
+  const y = cr.turn === "w" ? CW - PAD - 52 : PAD + 52;
+  const x = Number($("crSlider").value) || CW / 2;
+  cr.striker = { x, y, vx: 0, vy: 0, r: STR_R, col: "s", mass: 2.2 };
+}
+function initCarrom(vsAI) {
+  cr = { pieces: [], striker: null, turn: "w", scoreW: 0, scoreB: 0, vsAI, phase: "aim", drag: null, pottedThisTurn: [], over: false, queenOwner: null, aiWait: false };
+  const cx = CW / 2, cy = CW / 2;
+  cr.pieces.push({ x: cx, y: cy, vx: 0, vy: 0, r: COIN_R, col: "q", mass: 1 });
+  // Inner ring (6)
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3;
+    cr.pieces.push({ x: cx + Math.cos(a) * 26, y: cy + Math.sin(a) * 26, vx: 0, vy: 0, r: COIN_R, col: i % 2 === 0 ? "w" : "b", mass: 1 });
+  }
+  // Outer ring (12)
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6;
+    cr.pieces.push({ x: cx + Math.cos(a) * 51, y: cy + Math.sin(a) * 51, vx: 0, vy: 0, r: COIN_R, col: i % 2 === 0 ? "w" : "b", mass: 1 });
+  }
+  $("crSlider").value = 220;
+  $("crModeLbl").textContent = vsAI ? `vs Bot (${S.carromDiff})` : "2P Friend";
+  resetStriker();
+  go("vCarrom");
+  crLoop();
+}
+$("crSlider").oninput = () => { if (cr.phase === "aim" && !cr.aiWait) cr.striker.x = Number($("crSlider").value); };
+
+function getCrPos(e) {
+  const rect = crC.getBoundingClientRect();
+  const pt = e.touches ? e.touches[0] : e;
+  return { x: (pt.clientX - rect.left) * (CW / rect.width), y: (pt.clientY - rect.top) * (CW / rect.height) };
+}
+crC.addEventListener("pointerdown", e => {
+  if (cr.phase !== "aim" || cr.over || cr.aiWait || (cr.vsAI && cr.turn === "b")) return;
+  ensureAudio();
+  const p = getCrPos(e);
+  if (Math.hypot(p.x - cr.striker.x, p.y - cr.striker.y) < 38) {
+    cr.drag = p; crC.setPointerCapture(e.pointerId);
+  }
+});
+crC.addEventListener("pointermove", e => {
+  if (!cr.drag) return;
+  cr.drag = getCrPos(e);
+});
+crC.addEventListener("pointerup", () => {
+  if (!cr.drag) return;
+  const dx = cr.striker.x - cr.drag.x, dy = cr.striker.y - cr.drag.y;
+  const dist = Math.hypot(dx, dy);
+  cr.drag = null;
+  if (dist > 10) {
+    const pwr = Math.min(18, dist * 0.2);
+    cr.striker.vx = (dx / dist) * pwr;
+    cr.striker.vy = (dy / dist) * pwr;
+    cr.phase = "moving"; cr.pottedThisTurn = []; sfx.clack();
+  }
+});
+
+function crAIMove() {
+  if (cr.over || !cr.vsAI || cr.turn !== "b") return;
+  cr.aiWait = true;
+  $("crStatus").textContent = "Bot aiming…";
+  setWait(() => {
+    const targets = cr.pieces.filter(p => p.col === "b" || p.col === "q");
+    const tgt = targets.length ? targets[Math.floor(Math.random() * targets.length)] : cr.pieces[0];
+    if (!tgt) { cr.aiWait = false; return; }
+    // Choose a baseline x
+    const sx = Math.max(98, Math.min(342, tgt.x + (Math.random() - 0.5) * 90));
+    cr.striker.x = sx; $("crSlider").value = sx;
+    const dx = tgt.x - cr.striker.x, dy = tgt.y - cr.striker.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const jitter = S.carromDiff === "hard" ? 0.03 : S.carromDiff === "medium" ? 0.09 : 0.19;
+    const ang = Math.atan2(dy, dx) + (Math.random() - 0.5) * jitter;
+    const pwr = 12 + Math.random() * 5;
+    cr.striker.vx = Math.cos(ang) * pwr; cr.striker.vy = Math.sin(ang) * pwr;
+    cr.phase = "moving"; cr.pottedThisTurn = []; cr.aiWait = false; sfx.clack();
+  }, 650);
+}
+
+function crPhysics() {
+  const all = [cr.striker, ...cr.pieces];
+  let moving = false;
+  for (const p of all) {
+    p.x += p.vx; p.y += p.vy;
+    p.vx *= 0.978; p.vy *= 0.978;
+    if (Math.hypot(p.vx, p.vy) < 0.12) { p.vx = 0; p.vy = 0; } else moving = true;
+    // Wall bounce
+    if (p.x - p.r < PAD) { p.x = PAD + p.r; p.vx = Math.abs(p.vx) * 0.78; sfx.clack(); }
+    if (p.x + p.r > CW - PAD) { p.x = CW - PAD - p.r; p.vx = -Math.abs(p.vx) * 0.78; sfx.clack(); }
+    if (p.y - p.r < PAD) { p.y = PAD + p.r; p.vy = Math.abs(p.vy) * 0.78; sfx.clack(); }
+    if (p.y + p.r > CW - PAD) { p.y = CW - PAD - p.r; p.vy = -Math.abs(p.vy) * 0.78; sfx.clack(); }
+  }
+  // Collisions
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      const a = all[i], b = all[j];
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), minD = a.r + b.r;
+      if (d > 0 && d < minD) {
+        const nx = dx / d, ny = dy / d, overlap = minD - d;
+        const totalM = a.mass + b.mass;
+        a.x -= nx * overlap * (b.mass / totalM); a.y -= ny * overlap * (b.mass / totalM);
+        b.x += nx * overlap * (a.mass / totalM); b.y += ny * overlap * (a.mass / totalM);
+        const rvx = b.vx - a.vx, rvy = b.vy - a.vy, velAlong = rvx * nx + rvy * ny;
+        if (velAlong < 0) {
+          const e = 0.86, imp = -(1 + e) * velAlong / (1/a.mass + 1/b.mass);
+          a.vx -= (imp / a.mass) * nx; a.vy -= (imp / a.mass) * ny;
+          b.vx += (imp / b.mass) * nx; b.vy += (imp / b.mass) * ny;
+          if (Math.abs(velAlong) > 1.2) sfx.clack();
+        }
+      }
+    }
+  }
+  // Pocket check
+  for (let i = cr.pieces.length - 1; i >= 0; i--) {
+    const p = cr.pieces[i];
+    if (POCKETS.some(pk => Math.hypot(p.x - pk.x, p.y - pk.y) < PK_R)) {
+      sfx.pocket();
+      cr.pottedThisTurn.push(p.col);
+      if (p.col === "w") cr.scoreW += 1;
+      else if (p.col === "b") cr.scoreB += 1;
+      else if (p.col === "q") { if (cr.turn === "w") cr.scoreW += 3; else cr.scoreB += 3; cr.queenOwner = cr.turn; }
+      cr.pieces.splice(i, 1);
+    }
+  }
+  const strikerFoul = POCKETS.some(pk => Math.hypot(cr.striker.x - pk.x, cr.striker.y - pk.y) < PK_R);
+  if (strikerFoul) { sfx.bad(); cr.striker.vx = 0; cr.striker.vy = 0; cr.pottedThisTurn.push("foul"); }
+
+  if (!moving && cr.phase === "moving") {
+    const wLeft = cr.pieces.filter(p => p.col === "w").length;
+    const bLeft = cr.pieces.filter(p => p.col === "b").length;
+    if (wLeft === 0 || bLeft === 0) {
+      cr.over = true;
+      const winW = cr.scoreW >= cr.scoreB;
+      if (cr.vsAI && winW) {
+        const rw = S.carromDiff === "hard" ? 20 : S.carromDiff === "medium" ? 10 : 5;
+        S.carromWins++; addCoins(rw); sfx.win(); burst(80);
+        showModal("🎯", "You Won Carrom!", `Score ${cr.scoreW}–${cr.scoreB}! +${rw} coins.`, "Play Again", () => initCarrom(true));
+      } else if (cr.vsAI) {
+        sfx.bad(); showModal("🤖", "Bot Wins!", `Score ${cr.scoreW}–${cr.scoreB}.`, "Play Again", () => initCarrom(true));
+      } else {
+        addCoins(3); sfx.win(); burst(60);
+        showModal("🎯", `${winW?"White":"Black"} Wins!`, `Score ${cr.scoreW}–${cr.scoreB}! +3 coins.`, "Play Again", () => initCarrom(false));
+      }
+      return;
+    }
+    const keepTurn = !cr.pottedThisTurn.includes("foul") && cr.pottedThisTurn.some(c => c === cr.turn || c === "q");
+    if (!keepTurn) cr.turn = cr.turn === "w" ? "b" : "w";
+    cr.phase = "aim";
+    resetStriker();
+    if (cr.vsAI && cr.turn === "b") crAIMove();
+  }
+}
+
+function crDraw() {
+  crX.clearRect(0, 0, CW, CW);
+  // Outer wooden frame
+  crX.fillStyle = "#4d3219"; crX.fillRect(0, 0, CW, CW);
+  // Playing surface
+  const grad = crX.createRadialGradient(CW/2, CW/2, 20, CW/2, CW/2, 240);
+  grad.addColorStop(0, "#f6e7c5"); grad.addColorStop(1, "#dfbe86");
+  crX.fillStyle = grad; crX.fillRect(PAD, PAD, CW - PAD*2, CW - PAD*2);
+  // Center circle & lines
+  crX.strokeStyle = "#8c3b2f"; crX.lineWidth = 2;
+  crX.beginPath(); crX.arc(CW/2, CW/2, 58, 0, Math.PI*2); crX.stroke();
+  crX.beginPath(); crX.arc(CW/2, CW/2, 16, 0, Math.PI*2); crX.stroke();
+  // Baselines
+  crX.strokeStyle = "#4d2f18"; crX.lineWidth = 2;
+  [PAD+52, CW-PAD-52].forEach(y => {
+    crX.beginPath(); crX.moveTo(92, y-11); crX.lineTo(CW-92, y-11); crX.moveTo(92, y+11); crX.lineTo(CW-92, y+11); crX.stroke();
+    crX.fillStyle = "#c0392b";
+    [92, CW-92].forEach(x => { crX.beginPath(); crX.arc(x, y, 8, 0, Math.PI*2); crX.fill(); });
+  });
+  // Pockets
+  POCKETS.forEach(pk => {
+    crX.fillStyle = "#14100d"; crX.beginPath(); crX.arc(pk.x, pk.y, PK_R, 0, Math.PI*2); crX.fill();
+  });
+  // Aim guide
+  if (cr.drag) {
+    const dx = cr.striker.x - cr.drag.x, dy = cr.striker.y - cr.drag.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 10) {
+      crX.save(); crX.setLineDash([6, 6]); crX.strokeStyle = "rgba(18, 22, 48, 0.85)"; crX.lineWidth = 3;
+      crX.beginPath(); crX.moveTo(cr.striker.x, cr.striker.y);
+      crX.lineTo(cr.striker.x + (dx/dist)*Math.min(180, dist*2), cr.striker.y + (dy/dist)*Math.min(180, dist*2));
+      crX.stroke(); crX.restore();
+    }
+  }
+  // Draw pieces
+  const drawC = (p, fill, rim) => {
+    crX.beginPath(); crX.arc(p.x, p.y+2, p.r, 0, Math.PI*2); crX.fillStyle = "rgba(0,0,0,0.28)"; crX.fill();
+    crX.beginPath(); crX.arc(p.x, p.y, p.r, 0, Math.PI*2); crX.fillStyle = fill; crX.fill();
+    crX.lineWidth = 2; crX.strokeStyle = rim; crX.stroke();
+    crX.beginPath(); crX.arc(p.x, p.y, p.r*0.55, 0, Math.PI*2); crX.strokeStyle = rim; crX.lineWidth = 1; crX.stroke();
+  };
+  cr.pieces.forEach(p => {
+    if (p.col === "w") drawC(p, "#f5f5dc", "#b8a878");
+    else if (p.col === "b") drawC(p, "#242429", "#555");
+    else drawC(p, "#e53935", "#ffd166");
+  });
+  drawC(cr.striker, "#63e6df", "#103b52");
+
+  $("crStatus").textContent = cr.turn === "w" ? "⚪ White's Turn" : (cr.vsAI ? "⚫ Bot's Turn" : "⚫ Black's Turn");
+  $("crScoreLbl").textContent = `W:${cr.scoreW} · B:${cr.scoreB}`;
+}
+function crLoop() {
+  if ($("vCarrom").classList.contains("hidden")) { crRaf = null; return; }
+  if (cr.phase === "moving") crPhysics();
+  crDraw();
+  crRaf = requestAnimationFrame(crLoop);
+}
+$("crNew").onclick = () => initCarrom(cr.vsAI);
+
+/* ==================== WIRE HUB & GLOBAL CONTROLS ==================== */
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { ensureAudio(); sfx.tap(); go(b.dataset.go); });
+$("brandBtn").onclick = () => { ensureAudio(); sfx.tap(); go("home"); };
+$("soundBtn").onclick = () => { ensureAudio(); S.sound = !S.sound; save(); refreshHub(); if (S.sound) sfx.tap(); };
+
+$("chessDiffSeg").querySelectorAll("button").forEach(b => b.onclick = () => { ensureAudio(); sfx.tap(); S.chessDiff = b.dataset.d; save(); refreshHub(); });
+$("carromDiffSeg").querySelectorAll("button").forEach(b => b.onclick = () => { ensureAudio(); sfx.tap(); S.carromDiff = b.dataset.d; save(); refreshHub(); });
+
+$("openRiddles").onclick = () => { ensureAudio(); sfx.tap(); startRiddles(); };
+$("openColorTrap").onclick = () => { ensureAudio(); sfx.tap(); startColorTrap(); };
+$("openMemory").onclick = () => { ensureAudio(); sfx.tap(); startMemory(); };
+$("openMath").onclick = () => { ensureAudio(); sfx.tap(); startMath(); };
+$("openOdd").onclick = () => { ensureAudio(); sfx.tap(); startOdd(); };
+$("openChessBot").onclick = () => { ensureAudio(); sfx.tap(); initChess(true); };
+$("openChessFriend").onclick = () => { ensureAudio(); sfx.tap(); initChess(false); };
+$("openCarromBot").onclick = () => { ensureAudio(); sfx.tap(); initCarrom(true); };
+$("openCarromFriend").onclick = () => { ensureAudio(); sfx.tap(); initCarrom(false); };
+
+$("resetAskBtn").onclick = () => $("resetModal").classList.remove("hidden");
+$("cancelResetBtn").onclick = () => $("resetModal").classList.add("hidden");
+$("confirmResetBtn").onclick = () => {
+  const s = S.sound; S = defState(); S.sound = s; save();
+  $("resetModal").classList.add("hidden"); refreshHub();
+};
+
+refreshHub();
+</script>
+</body>
+</html>
